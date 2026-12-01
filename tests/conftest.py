@@ -29,6 +29,7 @@ class TestConfig(Config):
 def app(tmp_path):
     TestConfig.BANNER_FOLDER = str(tmp_path / "banners")
     TestConfig.QR_FOLDER = str(tmp_path / "qr")
+    TestConfig.CERTIFICATE_FOLDER = str(tmp_path / "certs")   # tests never write into the real folders
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
