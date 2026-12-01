@@ -123,35 +123,80 @@
 {%- endmacro %}
 
 
-{# Form field: label, input and an error line filled by main.js.
+{# Form field: label, input and an error line.
+   The error line is filled by the SERVER (error=...) and by main.js in the browser.
    Extra HTML attributes (required, minlength, min, data-after...) go in attrs. #}
-{% macro field(id, label, type='text', placeholder='', attrs='', icon='', value='', hint='') -%}
+{% macro field(id, label, type='text', placeholder='', attrs='', icon='', value='', hint='', error='') -%}
 <div class="field">
   <label class="field__label" for="{{ id }}">{{ label }}</label>
   <div class="input-wrap{{ ' input-wrap--no-icon' if not icon }}">
     {% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i>{% endif %}
-    <input class="input-cems" id="{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ value }}"
-           placeholder="{{ placeholder }}" aria-describedby="{{ id }}-error{{ ' ' ~ id ~ '-hint' if hint }}" {{ attrs|safe }}>
+    <input class="input-cems{{ ' is-invalid' if error }}" id="{{ id }}" name="{{ id }}" type="{{ type }}"
+           value="{{ value if value is not none }}" placeholder="{{ placeholder }}"
+           {% if error %}aria-invalid="true"{% endif %}
+           aria-describedby="{{ id }}-error{{ ' ' ~ id ~ '-hint' if hint }}" {{ attrs|safe }}>
   </div>
   {% if hint %}<p class="field__hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
-  <p class="field__error" id="{{ id }}-error" aria-live="polite"></p>
+  <p class="field__error" id="{{ id }}-error" aria-live="polite">{{ error or '' }}</p>
 </div>
 {%- endmacro %}
 
 
-{# Drop-down field. options = list of strings; selected = the chosen one. #}
-{% macro select_field(id, label, options, selected='', icon='', required=True, placeholder='Choose…') -%}
+{# Drop-down field. options = list of strings, or of (value, text) pairs from the database.
+   selected = the chosen value. #}
+{% macro select_field(id, label, options, selected='', icon='', required=True, placeholder='Choose…', error='') -%}
 <div class="field">
   <label class="field__label" for="{{ id }}">{{ label }}</label>
   <div class="input-wrap{{ ' input-wrap--no-icon' if not icon }}">
     {% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i>{% endif %}
-    <select class="input-cems" id="{{ id }}" name="{{ id }}" aria-describedby="{{ id }}-error" {{ 'required' if required }}>
-      <option value="">{{ placeholder }}</option>
-      {% for o in options %}<option {{ 'selected' if o == selected }}>{{ o }}</option>{% endfor %}
+    <select class="input-cems{{ ' is-invalid' if error }}" id="{{ id }}" name="{{ id }}"
+            {% if error %}aria-invalid="true"{% endif %}
+            aria-describedby="{{ id }}-error" {{ 'required' if required }}>
+      {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+      {% for o in options %}
+        {% if o is string %}{% set value, text = o, o %}{% else %}{% set value, text = o[0], o[1] %}{% endif %}
+        <option value="{{ value }}" {{ 'selected' if value|string == selected|string }}>{{ text }}</option>
+      {% endfor %}
     </select>
   </div>
-  <p class="field__error" id="{{ id }}-error" aria-live="polite"></p>
+  <p class="field__error" id="{{ id }}-error" aria-live="polite">{{ error or '' }}</p>
 </div>
+{%- endmacro %}
+
+
+{# Page links under a list. p = the Pagination object from db.paginate() in the route.
+   page_url(n) keeps the current search and filters (template_helpers.py). #}
+{% macro pagination(p) -%}
+{% if p.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if p.has_prev %}
+    <a class="pager__btn" href="{{ page_url(p.prev_num) }}" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+  {% endif %}
+  {% for n in p.iter_pages(left_edge=1, left_current=1, right_current=2, right_edge=1) %}
+    {% if n is none %}
+      <span class="pager__gap" aria-hidden="true">…</span>
+    {% elif n == p.page %}
+      <span class="pager__btn is-current" aria-current="page">{{ n }}</span>
+    {% else %}
+      <a class="pager__btn" href="{{ page_url(n) }}" aria-label="Page {{ n }}">{{ n }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if p.has_next %}
+    <a class="pager__btn" href="{{ page_url(p.next_num) }}" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  {% endif %}
+  <span class="label ms-2">{{ p.total }} total</span>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+
+{# Delete button. Opens the shared confirm pop-up (partials/_delete_modal.html),
+   which POSTs to `url` when confirmed. #}
+{% macro delete_button(url, name) -%}
+<button class="btn-danger-soft" type="button" data-bs-toggle="modal" data-bs-target="#delete-modal"
+        data-delete-url="{{ url }}" data-delete-name="{{ name }}">
+  <i class="bi bi-trash3" aria-hidden="true"></i>Delete<span class="visually-hidden"> {{ name }}</span>
+</button>
 {%- endmacro %}
 
 

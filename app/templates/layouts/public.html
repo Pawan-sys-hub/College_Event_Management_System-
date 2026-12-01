@@ -20,13 +20,18 @@
       </nav>
 
       <div class="public-nav__actions">
-        <a class="btn-ghost" href="{{ url_for('auth.login') }}">Log in</a>
-        {{ m.button('Register', url_for('auth.register'), size='sm') }}
+        {% if current_user.is_authenticated %}
+          {{ m.button('Dashboard', url_for('student.dashboard'), icon='grid-1x2', size='sm') }}
+        {% else %}
+          <a class="btn-ghost" href="{{ url_for('auth.login') }}">Log in</a>
+          {{ m.button('Register', url_for('auth.register'), size='sm') }}
+        {% endif %}
       </div>
     </header>
 
     <!-- Page content -->
     <main id="main">
+      {% include "partials/_flashes.html" %}
       {% block content %}{% endblock %}
     </main>
 

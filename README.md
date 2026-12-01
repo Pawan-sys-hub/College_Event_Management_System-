@@ -1,20 +1,34 @@
 # CEMS – College Event Management System
 
 BCA 6th semester, Project II (Tribhuvan University).
-**Backend phase in progress:** the app now uses an app factory and blueprints. Pages still read the mock data in `app/mock_data.py` until the database steps are done.
+**Backend phase in progress:** app factory, blueprints, MySQL models, login and roles are done.
+Event pages (public, admin, organizer) use the database. Student tickets/certificates and the
+admin dashboard/users/reports still read `app/mock_data.py` until their steps.
 
 ## Run it
 
 ```bash
-python3 -m venv venv                 # first time only
+python3 -m venv venv                       # first time only
 source venv/bin/activate
-pip install -r requirements.txt      # first time only
-cp .env.example .env                 # first time only, then put your own values in .env
-flask --app run check-db             # test the MySQL connection
-python run.py
+pip install -r requirements.txt            # first time only
+cp .env.example .env                       # first time only, then put your own values in .env
+flask --app run check-db                   # test the MySQL connection
+flask --app run db upgrade                 # create / update the tables
+python seed.py                             # test data (python seed.py --reset to start again)
+python run.py                              # http://127.0.0.1:5000/
 ```
 
-Open http://127.0.0.1:5000/. To see the other roles, add `?role=organizer` or `?role=admin`, or use the eye menu in the top bar. Pages under `/organizer/...` and `/admin/...` pick their role automatically.
+Test accounts from `seed.py` (development only):
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@college.edu.np | Admin@123 |
+| Organizer | prakash@college.edu.np, anjali@college.edu.np | Organizer@123 |
+| Student | sita@college.edu.np (also aarav@, kriti@, rohan@, nisha@, ujjwal@, binita@, sagar@, pooja@, dipesh@) | Student@123 |
+
+Run the tests (they use a temporary SQLite database, not MySQL): `pytest -q`
+
+After changing `app/models.py`: `flask --app run db migrate -m "what changed"` then `flask --app run db upgrade`.
 
 ## Pages
 
@@ -53,18 +67,24 @@ College_Event_Management_System/
 ├── app/
 │   ├── __init__.py     create_app(): builds the app, connects extensions, adds blueprints
 │   ├── extensions.py   db, migrate, login_manager, csrf (created once, shared)
-│   ├── mock_data.py    TEMPORARY sample data, removed when the database is used
-│   ├── template_helpers.py  date filters + sidebar/topbar variables
+│   ├── models.py       Database tables: User, Category, Event, Registration, Certificate
+│   ├── forms.py        Flask-WTF forms: login, register, event (server-side checks)
+│   ├── decorators.py   role_required("admin") etc.
+│   ├── constants.py    Fixed lists: sidebar items, departments, category icons
+│   ├── mock_data.py    TEMPORARY sample data, removed step by step
+│   ├── template_helpers.py  date filters, sidebar for the logged-in role, page_url()
 │   ├── blueprints/     Routes, grouped by who uses them:
 │   │   ├── public/     home, events, event detail, style guide
 │   │   ├── auth/       log in, register, profile
 │   │   ├── student/    dashboard, tickets, certificates   (URLs: /dashboard, /tickets ...)
 │   │   ├── organizer/  my events, participants, scan      (URLs: /organizer/...)
 │   │   └── admin/      dashboard, events, users, reports  (URLs: /admin/...)
-│   ├── services/       (next steps) algorithms, QR codes, certificates, stats
+│   ├── services/       algorithms.py (hand-written algorithms), events.py (save/delete, banner upload)
 │   ├── templates/      HTML pages (Jinja2): base.html, layouts/, partials/, one folder per role
 │   └── static/         css/cems.css, js/, img/
-└── tests/              (next steps) pytest tests
+├── migrations/         Database migrations (created by flask db init)
+├── seed.py             Test data
+└── tests/              pytest tests (run: pytest -q)
 ```
 
 How a page is built: a route function in `app/blueprints/<name>/routes.py` gets the data and calls `render_template()`. The page template **extends** a layout, the layout extends `base.html`, and repeated pieces come from `partials/macros.html`. In templates, links use the blueprint name: `url_for('public.events')`, `url_for('admin.users')`.

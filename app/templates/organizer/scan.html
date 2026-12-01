@@ -1,5 +1,5 @@
 {# Organizer: scan tickets at the door. Phone-first.
-   Data from organizer_scan() in app.py: event, my_events, scan_data, demo_codes.
+   Data from organizer.scan(): event, my_events, scan_data, checked, percent, demo_codes.
    The scanning logic is in static/js/scan.js. #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
@@ -31,12 +31,12 @@
   <!-- Progress -->
   <div class="scan-progress">
     <div class="d-flex align-items-baseline justify-content-between">
-      <span><strong class="fs-5" id="count-in">{{ event.checked_in }}</strong><span class="label">/{{ scan_data.total }} checked in</span></span>
-      <span class="label" id="count-pct">{{ (event.checked_in * 100 / scan_data.total)|round|int }}%</span>
+      <span><strong class="fs-5" id="count-in">{{ checked }}</strong><span class="label">/{{ scan_data.total }} checked in</span></span>
+      <span class="label" id="count-pct">{{ percent }}%</span>
     </div>
     <div class="bar bar--lg" role="progressbar" aria-label="Checked in"
-         aria-valuemin="0" aria-valuemax="{{ scan_data.total }}" aria-valuenow="{{ event.checked_in }}">
-      <span id="count-bar" style="width: {{ event.checked_in * 100 / scan_data.total }}%"></span>
+         aria-valuemin="0" aria-valuemax="{{ scan_data.total }}" aria-valuenow="{{ checked }}">
+      <span id="count-bar" style="width: {{ percent }}%"></span>
     </div>
   </div>
 

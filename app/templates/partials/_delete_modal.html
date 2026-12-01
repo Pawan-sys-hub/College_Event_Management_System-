@@ -1,0 +1,17 @@
+{# Confirm pop-up for deleting an event. Include once on a page that uses m.delete_button().
+   main.js fills in the event name and the form's action URL when a Delete button opens it. #}
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content modal-cems" method="post" id="delete-form" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="tile tile--lg tile--danger mb-3" aria-hidden="true"><i class="bi bi-trash3"></i></span>
+      <h2 class="page-title fs-4" id="delete-title">Delete this event?</h2>
+      <p class="label mb-4"><strong id="delete-name" class="text-ink"></strong> and all its registrations
+        and tickets will be removed. This cannot be undone.</p>
+      <div class="d-flex gap-2 justify-content-end flex-wrap">
+        <button class="btn-ghost" type="button" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-danger" type="submit">Yes, delete</button>
+      </div>
+    </form>
+  </div>
+</div>

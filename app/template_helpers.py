@@ -1,25 +1,13 @@
 """
-Things every template can use: date filters and the variables for the
-sidebar / topbar (role, user, nav_items).
+Things every template can use: date filters, the sidebar items for the
+logged-in user's role, and page_url() for pagination links.
 
 register_template_helpers(app) is called once from create_app().
 """
-from flask import has_request_context, request
+from flask import request, url_for
+from flask_login import current_user
 
-from app.mock_data import NAV, ROLES, USERS
-
-
-def current_role():
-    """Which role we are previewing as.
-    TEMPORARY (until login is built in step 4): comes from ?role=... ;
-    if missing, pages of the organizer/admin blueprints use their own role.
-    Later Flask-Login's current_user.role decides this."""
-    role = request.args.get("role")
-    if role in ROLES:
-        return role
-    if request.blueprint in ("organizer", "admin"):
-        return request.blueprint
-    return "student"
+from app.constants import NAV
 
 
 # ---------- date filters, used like {{ event.date|nice_date }} ----------
@@ -39,23 +27,27 @@ def month_short(d):
     return f"{d:%b}"
 
 
+def page_url(page):
+    """Link to another page of the current list, keeping the search and filters.
+    /events?q=fest&page=1  ->  page_url(2)  ->  /events?q=fest&page=2"""
+    args = request.args.to_dict()
+    args["page"] = page
+    return url_for(request.endpoint, **(request.view_args or {}), **args)
+
+
 def register_template_helpers(app):
     app.add_template_filter(nice_date, "nice_date")
     app.add_template_filter(day_number, "day")
     app.add_template_filter(month_short, "month")
-
-    @app.url_defaults
-    def keep_role_in_links(endpoint, values):
-        """While previewing as organizer/admin, every url_for() link keeps ?role=...
-        so clicking around does not switch back to the student view. (TEMPORARY)"""
-        if endpoint == "static" or "role" in values or not has_request_context():
-            return
-        role = current_role()
-        if role != "student":
-            values["role"] = role
+    app.add_template_global(page_url, "page_url")
 
     @app.context_processor
     def inject_globals():
-        """Variables available in EVERY template."""
-        role = current_role()
-        return {"role": role, "roles": ROLES, "user": USERS[role], "nav_items": NAV[role]}
+        """Variables available in EVERY template.
+        user      = the logged-in user (None for visitors)
+        role      = 'student' / 'organizer' / 'admin' (None for visitors)
+        nav_items = sidebar buttons for that role"""
+        if current_user.is_authenticated:
+            return {"user": current_user, "role": current_user.role,
+                    "nav_items": NAV[current_user.role]}
+        return {"user": None, "role": None, "nav_items": []}

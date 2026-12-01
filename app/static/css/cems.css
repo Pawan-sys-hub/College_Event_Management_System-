@@ -16,6 +16,7 @@
                                            19. Organizer pages
                                            20. Print (Save ticket as PDF)
                                            21. Admin pages
+                                           22. Backend additions: flashes, pager, checkbox
    ===================================================================== */
 
 
@@ -803,14 +804,14 @@ button.pill { cursor: pointer; }
 /* My events rows */
 .org-row {
   display: grid; align-items: center; gap: 16px;
-  grid-template-columns: auto minmax(0, 2fr) minmax(140px, 1fr) 110px 236px;
+  grid-template-columns: auto minmax(0, 2fr) minmax(140px, 1fr) 110px minmax(236px, auto);
   padding: 14px 4px; border-bottom: 1px solid var(--divider);
 }
 .org-row__status { justify-self: start; }
 .org-row:last-child { border-bottom: 0; }
 .seats { display: flex; flex-direction: column; gap: 6px; }
 .seats__text strong { font-size: 16px; }
-.org-row__actions { display: flex; gap: 8px; justify-content: flex-end; }
+.org-row__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
 /* Participants header */
 .part-head { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
@@ -1067,3 +1068,46 @@ button.pill { cursor: pointer; }
 @media print {
   .section-head__actions, .toolbar { display: none !important; }
 }
+
+
+/* ---------- 22. Backend additions: flash messages, pagination, checkbox ---------- */
+/* Flash messages (partials/_flashes.html) */
+.flashes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.flash {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  padding: 12px 16px; border-radius: 16px; font-weight: 500;
+  background: var(--sky-light); color: var(--ink);
+}
+.flash i { font-size: 18px; color: var(--sky-dark); flex-shrink: 0; }
+.flash--success { background: var(--success-soft); }
+.flash--success i { color: var(--success); }
+.flash--error { background: var(--danger-soft); color: var(--danger-text); }
+.flash--error i { color: var(--danger); }
+.flash--warning { background: var(--orange-soft); }
+.flash--warning i { color: var(--ink); }
+
+/* Pagination under lists */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 20px; }
+.pager__btn {
+  min-width: 42px; height: 42px; padding: 0 12px; border-radius: 14px;
+  display: inline-grid; place-items: center;
+  background: var(--mist); color: var(--ink); font-weight: 600; text-decoration: none;
+}
+.pager__btn:hover { background: var(--mist-hover); color: var(--ink); }
+.pager__btn.is-current { background: var(--sky-dark); color: var(--white); }
+.pager__gap { color: var(--muted); padding: 0 4px; }
+
+/* "Remember me" checkbox */
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14.5px; font-weight: 500; }
+.check input { width: 20px; height: 20px; accent-color: var(--sky-dark); }
+
+/* Cancelled events */
+.status--cancelled { background: var(--danger-soft); color: var(--danger-text); }
+.status--cancelled::before { background: var(--danger); }
+
+/* Banner image on the event detail page */
+.detail-banner { display: block; width: 100%; aspect-ratio: 16 / 6; object-fit: cover; border-radius: 30px; margin-bottom: 16px; }
+
+/* Logout button in the sidebar is a small form */
+.side-logout { margin: 0; }
+.side-logout .side-btn { border: 0; background: transparent; }

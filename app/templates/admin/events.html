@@ -1,38 +1,36 @@
-{# Admin: manage events. Data from admin_events() in app.py:
-   events, categories, admin_status, saved (set after the form is sent) #}
+{# Admin: manage events. Data from admin.events(): events (this page), page (Pagination),
+   categories, current (active search/filters). Search and filters run in the database. #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
 {% block title %}Manage events{% endblock %}
 
 {% block content %}
-{% call m.page_head('Manage events', events|length ~ ' events') %}
+{% call m.page_head('Manage events', page.total ~ ' events') %}
   {{ m.button('New event', url_for('admin.event_form'), icon='plus-lg', size='sm') }}
 {% endcall %}
 
-{% if saved %}
-  <p class="notice" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>Event saved (preview only, nothing is stored yet).</p>
-{% endif %}
-
-<!-- Search + filters (filtering happens in the browser, see script below) -->
-<div class="toolbar">
-  {{ m.search_pill('ev-search', 'Search by title, venue or organizer', 'Search events', extra='toolbar__search') }}
+<!-- Search + filters: a normal GET form, so the filters are in the URL (and work with pagination) -->
+<form class="toolbar" method="get" action="{{ url_for('admin.events') }}" role="search">
+  {{ m.search_pill('ev-search', 'Search by title or venue', 'Search events', name='q', value=current.q, extra='toolbar__search') }}
   <div class="toolbar__selects">
     <label class="visually-hidden" for="ev-status">Status</label>
-    <select class="select-pill" id="ev-status">
+    <select class="select-pill" id="ev-status" name="status" data-autosubmit>
       <option value="">All statuses</option>
-      <option value="open">Open</option>
-      <option value="full">Full</option>
-      <option value="done">Done</option>
+      {% for value, text in [('open', 'Open'), ('full', 'Full'), ('done', 'Done'), ('cancelled', 'Cancelled')] %}
+        <option value="{{ value }}" {{ 'selected' if current.status == value }}>{{ text }}</option>
+      {% endfor %}
     </select>
     <label class="visually-hidden" for="ev-category">Category</label>
-    <select class="select-pill" id="ev-category">
+    <select class="select-pill" id="ev-category" name="category" data-autosubmit>
       <option value="">All categories</option>
-      {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+      {% for c in categories %}<option {{ 'selected' if current.category == c.name }}>{{ c.name }}</option>{% endfor %}
     </select>
+    <noscript><button class="btn-ghost btn-ghost--sm" type="submit">Filter</button></noscript>
   </div>
-</div>
+</form>
 
+{% if events %}
 <div class="table-wrap">
   <table class="table-cems table-cems--stack">
     <thead>
@@ -41,10 +39,9 @@
         <th scope="col">Seats</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th>
       </tr>
     </thead>
-    <tbody id="ev-rows">
+    <tbody>
       {% for e in events %}
-        {% set st = admin_status[e.status] %}
-        <tr data-status="{{ st }}" data-category="{{ e.category }}" id="event-row-{{ e.id }}">
+        <tr>
           <td>
             <span class="person">
               {{ m.icon_tile(e.icon, 'sm') }}
@@ -57,87 +54,30 @@
           <td data-label="Date">{{ e.date|nice_date }}<span class="label d-block">{{ e.time }}</span></td>
           <td data-label="Organizer">{{ e.organizer }}</td>
           <td data-label="Seats">{{ e.registered }}/{{ e.capacity }}</td>
-          <td data-label="Status">{{ m.status_pill(st) }}</td>
+          <td data-label="Status">{{ m.status_pill(e.admin_status) }}</td>
           <td class="cell-actions">
             <div class="row-actions">
               <a class="btn-ghost btn-ghost--sm" href="{{ url_for('admin.event_form', event_id=e.id) }}">
                 <i class="bi bi-pencil" aria-hidden="true"></i>Edit<span class="visually-hidden"> {{ e.title }}</span>
               </a>
-              <button class="btn-danger-soft" type="button"
-                      data-bs-toggle="modal" data-bs-target="#delete-modal"
-                      data-event-id="{{ e.id }}" data-event-title="{{ e.title }}">
-                <i class="bi bi-trash3" aria-hidden="true"></i>Delete<span class="visually-hidden"> {{ e.title }}</span>
-              </button>
+              {{ m.delete_button(url_for('admin.event_delete', event_id=e.id), e.title) }}
             </div>
           </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
-  <p class="label text-center py-4 d-none" id="ev-empty" role="status">No events match.</p>
 </div>
-
-<!-- Delete confirm modal (Bootstrap) -->
-<div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-title" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content modal-cems">
-      <span class="tile tile--lg tile--danger mb-3" aria-hidden="true"><i class="bi bi-trash3"></i></span>
-      <h2 class="page-title fs-4" id="delete-title">Delete this event?</h2>
-      <p class="label mb-4"><strong id="delete-name" class="text-ink"></strong> and all its registrations
-        and tickets will be removed. This cannot be undone.</p>
-      <div class="d-flex gap-2 justify-content-end flex-wrap">
-        <button class="btn-ghost" type="button" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn-danger" type="button" id="delete-confirm">Yes, delete</button>
-      </div>
-    </div>
+{{ m.pagination(page) }}
+{% else %}
+  <div class="empty">
+    {{ m.icon_tile('calendar-x', 'lg') }}
+    <p class="page-title fs-5">No events found</p>
+    {% if current.q or current.status or current.category %}
+      <a class="link-more" href="{{ url_for('admin.events') }}">Clear search and filters <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    {% endif %}
   </div>
-</div>
-{% endblock %}
+{% endif %}
 
-{% block scripts %}
-<script>
-  /* ----- Search + filters ----- */
-  var search = document.getElementById("ev-search");
-  var statusSel = document.getElementById("ev-status");
-  var categorySel = document.getElementById("ev-category");
-
-  function applyFilters() {
-    var q = search.value.trim().toLowerCase(), shown = 0;
-    document.querySelectorAll("#ev-rows tr").forEach(function (row) {
-      var ok = row.textContent.toLowerCase().indexOf(q) !== -1 &&
-               (!statusSel.value || row.dataset.status === statusSel.value) &&
-               (!categorySel.value || row.dataset.category === categorySel.value);
-      row.hidden = !ok;
-      if (ok) shown++;
-    });
-    document.getElementById("ev-empty").classList.toggle("d-none", shown > 0);
-  }
-  [search, statusSel, categorySel].forEach(function (el) {
-    el.addEventListener("input", applyFilters);
-  });
-
-  /* ----- Delete modal: fill in the event name, remove the row on confirm ----- */
-  var modal = document.getElementById("delete-modal");
-  var targetId = null;
-  modal.addEventListener("show.bs.modal", function (event) {
-    var btn = event.relatedTarget;              // the Delete button that opened it
-    targetId = btn.dataset.eventId;
-    document.getElementById("delete-name").textContent = btn.dataset.eventTitle;
-  });
-  var confirmed = false;
-  document.getElementById("delete-confirm").addEventListener("click", function () {
-    confirmed = true;
-    bootstrap.Modal.getInstance(modal).hide();
-  });
-  modal.addEventListener("hidden.bs.modal", function () {
-    if (!confirmed) return;
-    confirmed = false;
-    // FRONTEND PHASE: only removes the row from the page. Later: POST to the server.
-    var row = document.getElementById("event-row-" + targetId);
-    if (row) row.remove();
-    showToast("Deleted “" + document.getElementById("delete-name").textContent + "” (preview only).");
-    applyFilters();
-    search.focus();   // the Delete button is gone, so put keyboard focus somewhere useful
-  });
-</script>
+{% include "partials/_delete_modal.html" %}
 {% endblock %}

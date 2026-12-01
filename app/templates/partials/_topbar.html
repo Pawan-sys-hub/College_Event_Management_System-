@@ -1,6 +1,6 @@
-{# Topbar: logo, search pill, role preview switch, bell, avatar. #}
+{# Topbar: logo, search pill, role, bell, avatar. Only shown to logged-in users (app layout). #}
 <header class="topbar">
-  {% with logo_href = url_for('student.dashboard', role=role) %}
+  {% with logo_href = url_for('student.dashboard') %}
     {% include "partials/_logo.html" %}
   {% endwith %}
 
@@ -12,27 +12,17 @@
   </form>
 
   <div class="topbar__actions">
-    <!-- Preview-only: switch role. Removed when real login is added. -->
-    <div class="dropdown">
-      <button class="role-pill" type="button" data-bs-toggle="dropdown" aria-expanded="false"
-              aria-label="Preview as role, current: {{ role }}">
-        <i class="bi bi-eye" aria-hidden="true"></i>
-        <span class="role-pill__text">{{ role|title }}</span>
-        <i class="bi bi-chevron-down" aria-hidden="true"></i>
-      </button>
-      <ul class="dropdown-menu dropdown-menu-end cems-menu">
-        {% for r in roles %}
-          <li><a class="dropdown-item {{ 'active' if r == role }}" href="{{ url_for('student.dashboard', role=r) }}">{{ r|title }}</a></li>
-        {% endfor %}
-      </ul>
-    </div>
+    <span class="role-pill" title="You are logged in as {{ role }}">
+      <i class="bi bi-person-badge" aria-hidden="true"></i>
+      <span class="role-pill__text">{{ role|title }}</span>
+    </span>
 
     <button class="icon-btn" type="button" aria-label="Notifications, 3 new">
       <i class="bi bi-bell" aria-hidden="true"></i>
       <span class="icon-btn__dot" aria-hidden="true"></span>
     </button>
 
-    <a class="avatar" href="{{ url_for('auth.profile', role=role) }}" aria-label="Profile: {{ user.name }}">
+    <a class="avatar" href="{{ url_for('auth.profile') }}" aria-label="Profile: {{ user.name }}">
       {{ user.initials }}
     </a>
   </div>

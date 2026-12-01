@@ -1,4 +1,4 @@
-{# Home page (public). Data comes from home() in app.py:
+{# Home page (public). Data comes from public.home():
    upcoming, next_event, categories #}
 {% extends "layouts/public.html" %}
 {% import "partials/macros.html" as m %}
@@ -28,6 +28,7 @@
     </nav>
   </div>
 
+  {% if next_event %}
   <!-- Highlight "stacked" card for the next event -->
   <aside class="hero__side" aria-label="Next event">
     <div class="stacked">
@@ -65,6 +66,7 @@
       </article>
     </div>
   </aside>
+  {% endif %}
 </section>
 
 <!-- ============ 2. Upcoming events ============ -->
@@ -74,11 +76,15 @@
     <a class="link-more" href="{{ url_for('public.events') }}">All events <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
   </div>
 
-  <div class="event-grid">
-    {% for e in upcoming %}
-      {{ m.event_card(e) }}
-    {% endfor %}
-  </div>
+  {% if upcoming %}
+    <div class="event-grid">
+      {% for e in upcoming %}
+        {{ m.event_card(e) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="label mb-0">No upcoming events yet. Check back soon!</p>
+  {% endif %}
 </section>
 
 {% endblock %}

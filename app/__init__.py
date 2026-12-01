@@ -41,9 +41,20 @@ def create_app(config_class=Config):
     from app.template_helpers import register_template_helpers
     register_template_helpers(app)
 
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
     @app.errorhandler(404)
     def not_found(error):
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(413)
+    def too_large(error):
+        """The upload is bigger than MAX_CONTENT_LENGTH (config.py)."""
+        from flask import flash, redirect, request
+        flash("That file is too big. Banners must be smaller than 2 MB.", "error")
+        return redirect(request.url)
 
     register_commands(app)
     return app

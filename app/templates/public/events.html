@@ -1,4 +1,4 @@
-{# Events list (public). Data comes from events() in app.py:
+{# Events list (public). Data comes from public.events(): page (Pagination),
    events (already filtered), current (active filters),
    filter_groups [(key, label, [(value, text, icon), ...])],
    filter_link(key, value) -> URL that changes one filter #}
@@ -30,7 +30,7 @@
   <div class="section-head flex-wrap">
     <div>
       <h1 class="page-title">Events</h1>
-      <p class="label mb-0">{{ events|length }} event{{ 's' if events|length != 1 }} found</p>
+      <p class="label mb-0">{{ page.total }} event{{ 's' if page.total != 1 }} found</p>
     </div>
 
     <!-- Search keeps the other filters as hidden fields -->
@@ -52,6 +52,7 @@
     <div class="event-grid">
       {% for e in events %}{{ m.event_card(e) }}{% endfor %}
     </div>
+    {{ m.pagination(page) }}
   {% else %}
     <div class="empty">
       {{ m.icon_tile('calendar-x', 'lg') }}

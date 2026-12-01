@@ -1,25 +1,28 @@
 """
 Student pages: dashboard, tickets, certificates.
 
-TEMPORARY: these routes still read the mock data in app/mock_data.py.
-They are switched to the database step by step.
+Only logged-in students can open them (@role_required("student")).
+TEMPORARY: tickets, certificates and the dashboard numbers still read app/mock_data.py.
+They are switched to the database in the registration step.
 """
 from datetime import date, datetime, timedelta
 
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
-from app.mock_data import *  # noqa: F401,F403  (temporary, removed when the database is used)
-from app.template_helpers import current_role
+from app.decorators import role_required
+from app.mock_data import *  # noqa: F401,F403  (temporary, removed in the registration step)
 
 bp = Blueprint("student", __name__)
 
 
 @bp.route("/dashboard")
+@login_required
 def dashboard():
-    # Each role has its own home page
-    if current_role() == "admin":
+    # Each role has its own home page (the logo and "Dashboard" links all point here)
+    if current_user.role == "admin":
         return redirect(url_for("admin.dashboard"))
-    if current_role() == "organizer":
+    if current_user.role == "organizer":
         return redirect(url_for("organizer.events"))
 
     user = USERS["student"]
@@ -44,6 +47,7 @@ def dashboard():
 
 
 @bp.route("/tickets")
+@role_required("student")
 def tickets():
     order = {"upcoming": 0, "checked_in": 1, "missed": 2}
     tickets = [ticket_with_event(t) for t in TICKETS]
@@ -56,11 +60,13 @@ def tickets():
 
 
 @bp.route("/tickets/<int:ticket_id>")
+@role_required("student")
 def ticket(ticket_id):
     return render_template("student/ticket.html", t=ticket_with_event(find_ticket(ticket_id)))
 
 
 @bp.route("/certificates")
+@role_required("student")
 def certificates():
     # A certificate exists for every finished event the student checked in to
     certificates = []

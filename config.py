@@ -3,6 +3,7 @@ Settings for the Flask app. Secret values come from the .env file
 (never written in the code, never committed to git).
 """
 import os
+from datetime import timedelta
 from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
@@ -48,6 +49,13 @@ class Config:
     # Uploads (event banners): biggest request Flask accepts
     MAX_CONTENT_LENGTH = 3 * 1024 * 1024                  # 3 MB (banner limit is 2 MB)
 
-    # Folders for generated files (ignored by git, created when needed)
+    # Folders for uploaded / generated files (ignored by git, created when needed)
+    BANNER_FOLDER = os.path.join(BASE_DIR, "app", "static", "uploads", "banners")
     QR_FOLDER = os.path.join(BASE_DIR, "app", "static", "qr")
     CERTIFICATE_FOLDER = os.path.join(BASE_DIR, "app", "static", "certificates")
+
+    # Login cookies
+    REMEMBER_COOKIE_DURATION = timedelta(days=14)   # "Remember me" keeps you logged in 14 days
+    REMEMBER_COOKIE_HTTPONLY = True                  # JavaScript cannot read the cookie
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"                  # cookie not sent from other sites' forms

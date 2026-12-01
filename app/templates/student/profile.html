@@ -1,4 +1,4 @@
-{# Profile. Data from profile() in app.py: categories, tickets_count.
+{# Profile. Data from auth.profile(): categories, tickets_count.
    "user" (current role's user) comes from inject_globals(). #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
@@ -41,7 +41,7 @@
   <p class="label">Pick what you like. We use this for "For you" suggestions on your dashboard.</p>
   <div class="chip-row flex-wrap" role="group" aria-labelledby="int-title">
     {% for c in categories %}
-      {% set on = c.name in user.interests %}
+      {% set on = c.name in user.interest_list %}
       <button class="pill {{ 'is-selected' if on }}" type="button" data-toggle-pill
               aria-pressed="{{ 'true' if on else 'false' }}">
         <i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{{ c.name }}

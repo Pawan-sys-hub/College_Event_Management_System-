@@ -1,5 +1,5 @@
-{# Log in (public). Data from login() in app.py: registered (set after sign-up).
-   Checked in the browser by main.js (data-validate), nothing is checked on the server yet. #}
+{# Log in. Data from auth.login(): form (LoginForm).
+   Checked in the browser by main.js (data-validate) AND on the server by LoginForm. #}
 {% extends "layouts/public.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -12,18 +12,22 @@
     <h1 id="login-title" class="page-title text-center">Welcome back</h1>
     <p class="label text-center mb-4">Log in to register for events and see your tickets.</p>
 
-    {% if registered %}
-      <p class="notice" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>Account created. You can log in now.</p>
-    {% endif %}
-
-    <form method="post" action="{{ url_for('auth.login') }}" novalidate data-validate>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# action keeps ?next=... so you return to the page you wanted after logging in #}
+    <form method="post" action="{{ request.full_path if request.args.get('next') else url_for('auth.login') }}" novalidate data-validate>
+      {{ form.csrf_token }}
       {{ m.field('email', 'College email', 'email', 'you@college.edu.np',
-                 'required autocomplete="email"', icon='envelope') }}
+                 'required autocomplete="email"', icon='envelope',
+                 value=form.email.data, error=form.email.errors|first) }}
       {{ m.field('password', 'Password', 'password', 'Your password',
-                 'required minlength="8" autocomplete="current-password"', icon='lock') }}
+                 'required autocomplete="current-password"', icon='lock',
+                 error=form.password.errors|first) }}
 
-      {{ m.button('Log in', type='submit', block=True, extra='mt-2') }}
+      <label class="check">
+        <input type="checkbox" name="remember" value="y" {{ 'checked' if form.remember.data }}>
+        <span>Remember me for 14 days</span>
+      </label>
+
+      {{ m.button('Log in', type='submit', block=True, extra='mt-3') }}
     </form>
 
     <p class="label text-center mt-4 mb-0">New here? <a class="fw-semibold" href="{{ url_for('auth.register') }}">Create an account</a></p>

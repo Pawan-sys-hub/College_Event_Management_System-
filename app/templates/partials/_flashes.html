@@ -1,0 +1,14 @@
+{# Flash messages from flash("text", "success" | "info" | "error") in the routes.
+   Shown once, then Flask forgets them. Errors use role="alert" so screen readers read them at once. #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for category, message in messages %}
+        {% set icon = {'success': 'check-circle', 'error': 'exclamation-octagon', 'warning': 'exclamation-triangle'}.get(category, 'info-circle') %}
+        <p class="flash flash--{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
+          <i class="bi bi-{{ icon }}" aria-hidden="true"></i><span>{{ message }}</span>
+        </p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

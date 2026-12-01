@@ -1,5 +1,5 @@
-{# Register (public). Data from register() in app.py: departments, semesters.
-   Checked in the browser by main.js (data-validate), nothing is saved yet. #}
+{# Register (students only). Data from auth.register(): form (RegisterForm).
+   Checked in the browser by main.js AND on the server by RegisterForm. #}
 {% extends "layouts/public.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -13,20 +13,26 @@
     <p class="label text-center mb-4">Students only. Use your college email.</p>
 
     <form method="post" action="{{ url_for('auth.register') }}" novalidate data-validate>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ form.csrf_token }}
       {{ m.field('name', 'Full name', 'text', 'Sita Sharma',
-                 'required minlength="3" autocomplete="name"', icon='person') }}
+                 'required minlength="3" maxlength="100" autocomplete="name"', icon='person',
+                 value=form.name.data, error=form.name.errors|first) }}
       {{ m.field('email', 'College email', 'email', 'you@college.edu.np',
-                 'required autocomplete="email"', icon='envelope') }}
+                 'required maxlength="120" autocomplete="email"', icon='envelope',
+                 value=form.email.data, error=form.email.errors|first) }}
 
       <div class="field-grid">
-        {{ m.select_field('department', 'Department', departments, icon='mortarboard') }}
-        {{ m.select_field('semester', 'Semester', semesters, icon='layers') }}
+        {{ m.select_field('department', 'Department', form.department.choices[1:], form.department.data,
+                          icon='mortarboard', error=form.department.errors|first) }}
+        {{ m.select_field('semester', 'Semester', form.semester.choices[1:], form.semester.data,
+                          icon='layers', error=form.semester.errors|first) }}
       </div>
 
-      {{ m.field('roll_no', 'Roll no.', 'text', 'e.g. 23', 'required pattern="[0-9]{1,6}" inputmode="numeric"', icon='hash') }}
+      {{ m.field('roll_no', 'Roll no.', 'text', 'e.g. 23', 'required pattern="[0-9]{1,6}" inputmode="numeric"',
+                 icon='hash', value=form.roll_no.data, error=form.roll_no.errors|first) }}
       {{ m.field('password', 'Password', 'password', 'At least 8 characters',
-                 'required minlength="8" autocomplete="new-password"', icon='lock') }}
+                 'required minlength="8" autocomplete="new-password"', icon='lock',
+                 error=form.password.errors|first) }}
 
       {{ m.button('Create account', type='submit', block=True, extra='mt-2') }}
     </form>

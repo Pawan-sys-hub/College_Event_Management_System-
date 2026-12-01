@@ -1,41 +1,47 @@
-{# Admin: create or edit an event. Same template for both.
-   Data from admin_event_form() in app.py: event (None when creating),
-   categories, departments, organizers.
-   Checked in the browser by main.js (data-validate): end after start,
-   deadline before start, capacity > 0, banner is an image under 2 MB. #}
+{# Create or edit an event. Used by admins (admin.event_form) and organizers (organizer.event_form).
+   Data from the route: form (EventForm), event (None when creating), form_action, back_url, back_label.
+   form.organizer only exists for admins (organizers always organize their own events).
+   Checked in the browser by main.js (data-validate) AND on the server by EventForm:
+   end after start, deadline before start, capacity > 0, banner JPG/PNG under 2 MB. #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
 {% set editing = event is not none %}
 {% block title %}{{ 'Edit event' if editing else 'New event' }}{% endblock %}
 
+{# datetime -> the text a datetime-local input needs, e.g. 2026-12-12T10:00 #}
+{% macro dt(field) %}{{ field.data.strftime('%Y-%m-%dT%H:%M') if field.data else '' }}{% endmacro %}
+
 {% block content %}
-<a class="link-back" href="{{ url_for('admin.events') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Manage events</a>
+<a class="link-back" href="{{ back_url }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>{{ back_label }}</a>
 {{ m.page_head('Edit event' if editing else 'New event',
                event.title if editing else 'Fill in the details. Students see this on the event page.') }}
 
-<form class="event-form" method="post" enctype="multipart/form-data" novalidate data-validate
-      action="{{ url_for('admin.event_form', event_id=event.id) if editing else url_for('admin.event_form') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<form class="event-form" method="post" enctype="multipart/form-data" novalidate data-validate action="{{ form_action }}">
+  {{ form.csrf_token }}
 
   <!-- 1. Basics -->
   <fieldset class="form-section">
     <legend class="sub-title">Basics</legend>
-    {{ m.field('title', 'Event title', 'text', 'e.g. Tech Fest 2026', 'required minlength="4" maxlength="80"',
-               icon='type', value=event.title if editing else '') }}
-    <div class="field-grid field-grid--3">
-      {{ m.select_field('category', 'Category', categories, event.category if editing, icon='tag') }}
-      {{ m.select_field('department', 'Department', departments, event.department if editing else 'All',
-                        icon='mortarboard', placeholder='Choose…') }}
-      {{ m.select_field('organizer', 'Organizer', organizers, event.organizer if editing, icon='person-badge') }}
+    {{ m.field('title', 'Event title', 'text', 'e.g. Tech Fest 2026', 'required minlength="4" maxlength="120"',
+               icon='type', value=form.title.data, error=form.title.errors|first) }}
+    <div class="field-grid {{ 'field-grid--3' if form.organizer }}">
+      {{ m.select_field('category', 'Category', form.category.choices[1:], form.category.data,
+                        icon='tag', error=form.category.errors|first) }}
+      {{ m.select_field('department', 'Department', form.department.choices, form.department.data or 'All',
+                        icon='mortarboard', placeholder='', error=form.department.errors|first) }}
+      {% if form.organizer %}
+        {{ m.select_field('organizer', 'Organizer', form.organizer.choices[1:], form.organizer.data,
+                          icon='person-badge', error=form.organizer.errors|first) }}
+      {% endif %}
     </div>
     <div class="field">
       <label class="field__label" for="description">Description</label>
-      <textarea class="input-cems input-cems--area" id="description" name="description" rows="4"
+      <textarea class="input-cems input-cems--area{{ ' is-invalid' if form.description.errors }}" id="description" name="description" rows="4"
                 required minlength="20" maxlength="600" aria-describedby="description-error description-hint"
-                placeholder="What happens at the event, who it is for, what to bring.">{{ event.description if editing }}</textarea>
+                placeholder="What happens at the event, who it is for, what to bring.">{{ form.description.data or '' }}</textarea>
       <p class="field__hint" id="description-hint">20–600 characters.</p>
-      <p class="field__error" id="description-error" aria-live="polite"></p>
+      <p class="field__error" id="description-error" aria-live="polite">{{ form.description.errors|first or '' }}</p>
     </div>
   </fieldset>
 
@@ -43,19 +49,24 @@
   <fieldset class="form-section">
     <legend class="sub-title">When &amp; where</legend>
     <div class="field-grid">
-      {{ m.field('start', 'Starts', 'datetime-local', '', 'required', icon='calendar-event',
-                 value=event.start if editing else '') }}
-      {{ m.field('end', 'Ends', 'datetime-local', '', 'required data-after="start" data-msg="The event must end after it starts."', icon='calendar-check',
-                 value=event.end if editing else '') }}
+      {{ m.field('start_at', 'Starts', 'datetime-local', '', 'required', icon='calendar-event',
+                 value=dt(form.start_at), error=form.start_at.errors|first) }}
+      {{ m.field('end_at', 'Ends', 'datetime-local', '',
+                 'required data-after="start_at" data-msg="The event must end after it starts."',
+                 icon='calendar-check', value=dt(form.end_at), error=form.end_at.errors|first) }}
     </div>
     <div class="field-grid">
-      {{ m.field('deadline', 'Registration closes', 'datetime-local', '', 'required data-before="start" data-msg="Registration must close before the event starts."',
-                 icon='alarm', value=event.deadline if editing else '', hint='Must be before the event starts.') }}
-      {{ m.field('capacity', 'Capacity (seats)', 'number', 'e.g. 100', 'required min="1" max="5000" step="1" inputmode="numeric"',
-                 icon='people', value=event.capacity if editing else '') }}
+      {{ m.field('registration_deadline', 'Registration closes', 'datetime-local', '',
+                 'required data-before="start_at" data-msg="Registration must close before the event starts."',
+                 icon='alarm', value=dt(form.registration_deadline), hint='Must be before the event starts.',
+                 error=form.registration_deadline.errors|first) }}
+      {{ m.field('capacity', 'Capacity (seats)', 'number', 'e.g. 100',
+                 'required min="' ~ ([form.registered, 1]|max) ~ '" max="5000" step="1" inputmode="numeric"',
+                 icon='people', value=form.capacity.data, error=form.capacity.errors|first,
+                 hint=(form.registered ~ ' students already registered.') if form.registered else '') }}
     </div>
-    {{ m.field('venue', 'Venue', 'text', 'e.g. Main Auditorium', 'required minlength="3"', icon='geo-alt',
-               value=event.venue if editing else '') }}
+    {{ m.field('venue', 'Venue', 'text', 'e.g. Main Auditorium', 'required minlength="3" maxlength="120"',
+               icon='geo-alt', value=form.venue.data, error=form.venue.errors|first) }}
   </fieldset>
 
   <!-- 3. Banner -->
@@ -63,22 +74,25 @@
     <legend class="sub-title">Banner</legend>
     <div class="field">
       <!-- The real file input is hidden; the big box below is its label (click or press Enter/Space) -->
-      <input class="file-input" type="file" id="banner" name="banner"
+      <input class="file-input{{ ' is-invalid' if form.banner.errors }}" type="file" id="banner" name="banner"
              accept="image/png, image/jpeg" data-max-mb="2" aria-describedby="banner-error">
       <label class="upload" for="banner">
-        <img class="upload__preview d-none" id="banner-preview" alt="Banner preview">
-        <span class="upload__empty" id="banner-empty">
+        {% set current = url_for('static', filename='uploads/banners/' ~ event.banner) if editing and event.banner %}
+        <img class="upload__preview {{ '' if current else 'd-none' }}" id="banner-preview"
+             alt="Banner preview" {% if current %}src="{{ current }}"{% endif %}>
+        <span class="upload__empty {{ 'd-none' if current }}" id="banner-empty">
           <span class="tile" aria-hidden="true"><i class="bi bi-image"></i></span>
           <span class="fw-semibold">Upload a banner image</span>
           <span class="label">JPG or PNG, up to 2 MB, wide (16:9) looks best</span>
         </span>
       </label>
-      <p class="field__error" id="banner-error" aria-live="polite"></p>
+      {% if current %}<p class="field__hint">Choose a new image to replace the current banner.</p>{% endif %}
+      <p class="field__error" id="banner-error" aria-live="polite">{{ form.banner.errors|first or '' }}</p>
     </div>
   </fieldset>
 
   <div class="form-actions">
-    <a class="btn-ghost" href="{{ url_for('admin.events') }}">Cancel</a>
+    <a class="btn-ghost" href="{{ back_url }}">Cancel</a>
     {{ m.button('Save changes' if editing else 'Create event', type='submit', icon='check2') }}
   </div>
 </form>

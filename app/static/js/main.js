@@ -22,6 +22,22 @@ document.addEventListener("DOMContentLoaded", function () {
     el.addEventListener("click", function () { showToast(el.dataset.toast); });
   });
 
+  // Delete pop-up (partials/_delete_modal.html): the Delete button that opened it
+  // tells us which URL to POST to and which name to show.
+  var deleteModal = document.getElementById("delete-modal");
+  if (deleteModal) {
+    deleteModal.addEventListener("show.bs.modal", function (event) {
+      var btn = event.relatedTarget;
+      document.getElementById("delete-form").action = btn.dataset.deleteUrl;
+      document.getElementById("delete-name").textContent = btn.dataset.deleteName;
+    });
+  }
+
+  // <select data-autosubmit>: changing it sends its form (filters on Manage events)
+  document.querySelectorAll("select[data-autosubmit]").forEach(function (sel) {
+    sel.addEventListener("change", function () { sel.form.submit(); });
+  });
+
   // "Share" buttons: phone share sheet if available, otherwise copy the link.
   document.querySelectorAll("[data-share]").forEach(function (el) {
     el.addEventListener("click", function () { shareLink(el.dataset.title, el.dataset.url); });
