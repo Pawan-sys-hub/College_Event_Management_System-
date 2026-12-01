@@ -1,0 +1,71 @@
+{# Profile. Data from student_profile() in app.py: categories, tickets_count.
+   "user" (current role's user) comes from inject_globals(). #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<h1 class="page-title mb-3">Profile</h1>
+
+<div class="profile">
+  <!-- Avatar card -->
+  <section class="card-hi profile__card" aria-label="Account">
+    <span class="avatar avatar--xl" aria-hidden="true">{{ user.initials }}</span>
+    <h2 class="card-hi__title mb-0">{{ user.name }}</h2>
+    <span class="label-card">{{ user.program }}</span>
+    {% if role == 'student' %}
+      <div class="d-flex gap-2 mt-2">
+        <span class="pill pill--white"><i class="bi bi-ticket-perforated" aria-hidden="true"></i>{{ tickets_count }} tickets</span>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Details -->
+  <section class="profile__details" aria-labelledby="details-title">
+    <h2 id="details-title" class="sub-title">Details</h2>
+    <dl class="detail-list">
+      <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+      <div><dt>Department</dt><dd>{{ user.department }}</dd></div>
+      {% if user.semester %}<div><dt>Semester</dt><dd>{{ user.semester }}</dd></div>{% endif %}
+      {% if user.roll_no %}<div><dt>Roll no.</dt><dd>{{ user.roll_no }}</dd></div>{% endif %}
+      {% if user.phone %}<div><dt>Phone</dt><dd>{{ user.phone }}</dd></div>{% endif %}
+      <div><dt>Member since</dt><dd>{{ user.joined.strftime('%B %Y') }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+{% if role == 'student' %}
+<section class="mt-4" aria-labelledby="int-title">
+  <h2 id="int-title" class="sub-title mb-1">Interests</h2>
+  <p class="label">Pick what you like. We use this for "For you" suggestions on your dashboard.</p>
+  <div class="chip-row flex-wrap" role="group" aria-labelledby="int-title">
+    {% for c in categories %}
+      {% set on = c.name in user.interests %}
+      <button class="pill {{ 'is-selected' if on }}" type="button" data-toggle-pill
+              aria-pressed="{{ 'true' if on else 'false' }}">
+        <i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{{ c.name }}
+      </button>
+    {% endfor %}
+  </div>
+  <button class="btn-cems btn-cems--sm mt-2" type="button"
+          data-toast="Interests saved (preview only, not stored yet).">
+    <span>Save interests</span>
+    <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-check2"></i></span>
+  </button>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Interest pills switch on/off (saving is mocked with data-toast until the backend exists)
+  document.querySelectorAll("[data-toggle-pill]").forEach(function (pill) {
+    pill.addEventListener("click", function () {
+      var on = pill.getAttribute("aria-pressed") !== "true";
+      pill.setAttribute("aria-pressed", on ? "true" : "false");
+      pill.classList.toggle("is-selected", on);
+    });
+  });
+</script>
+{% endblock %}

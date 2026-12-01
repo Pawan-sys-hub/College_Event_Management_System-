@@ -1,0 +1,67 @@
+{# My tickets. Data from student_tickets() in app.py: tickets, counts, status_labels #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}My tickets{% endblock %}
+
+{% block content %}
+<div class="section-head flex-wrap">
+  <div>
+    <h1 class="page-title">My tickets</h1>
+    <p class="label mb-0">{{ tickets|length }} tickets</p>
+  </div>
+</div>
+
+<!-- Filter pills (handled in the browser, see the script below) -->
+<div class="chip-row" role="group" aria-label="Filter tickets">
+  <button class="pill is-selected" type="button" data-filter="all" aria-pressed="true">All</button>
+  {% for key, label in status_labels.items() %}
+    <button class="pill" type="button" data-filter="{{ key }}" aria-pressed="false">
+      {{ label }} <span class="pill__count">{{ counts[key] }}</span>
+    </button>
+  {% endfor %}
+</div>
+
+<ul class="ticket-list">
+  {% for t in tickets %}
+    <li class="ticket-row" data-status="{{ t.status }}">
+      <div class="date-chip date-chip--soft">
+        <span class="date-chip__day">{{ t.event.date|day }}</span>
+        <span class="date-chip__month">{{ t.event.date|month }}</span>
+      </div>
+      <div class="ticket-row__main">
+        <a class="ticket-row__name stretched-link" href="{{ url_for('student_ticket', ticket_id=t.id) }}">{{ t.event.title }}</a>
+        <ul class="meta">
+          <li><i class="bi bi-clock" aria-hidden="true"></i>{{ t.event.time }}</li>
+          <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ t.event.venue }}</li>
+        </ul>
+      </div>
+      <span class="code ticket-row__code">{{ t.code }}</span>
+      <span class="status status--{{ t.status }}">{{ t.status_label }}</span>
+      <i class="bi bi-chevron-right ticket-row__go" aria-hidden="true"></i>
+    </li>
+  {% endfor %}
+</ul>
+<p class="label text-center py-4 d-none" id="no-tickets">No tickets here.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show only the rows whose data-status matches the pressed pill
+  document.querySelectorAll("[data-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var f = btn.dataset.filter, shown = 0;
+      document.querySelectorAll("[data-filter]").forEach(function (b) {
+        b.classList.toggle("is-selected", b === btn);
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      document.querySelectorAll(".ticket-row").forEach(function (row) {
+        var show = f === "all" || row.dataset.status === f;
+        row.hidden = !show;
+        if (show) shown++;
+      });
+      document.getElementById("no-tickets").classList.toggle("d-none", shown > 0);
+    });
+  });
+</script>
+{% endblock %}

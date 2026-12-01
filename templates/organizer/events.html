@@ -1,0 +1,42 @@
+{# Organizer: my events. Data from organizer_events() in app.py: events #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}My events{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1 class="page-title">My events</h1>
+    <p class="label mb-0">{{ events|length }} events you organize</p>
+  </div>
+</div>
+
+<ul class="list-rows">
+  {% for e in events %}
+    <li class="org-row">
+      {{ m.icon_tile(e.icon, 'sm') }}
+      <div class="list-row__main">
+        <a class="list-row__name" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.title }}</a>
+        <span class="label"><i class="bi bi-calendar3 text-sky" aria-hidden="true"></i> {{ e.date|nice_date }} · {{ e.time }}</span>
+      </div>
+
+      <div class="seats" aria-label="{{ e.registered }} of {{ e.capacity }} seats taken">
+        <div class="seats__text"><strong>{{ e.registered }}</strong><span class="label">/{{ e.capacity }} seats</span></div>
+        <div class="bar" aria-hidden="true"><span style="width: {{ e.percent }}%"></span></div>
+      </div>
+
+      {{ m.status_pill(e.status, 'org-row__status') }}
+
+      <div class="org-row__actions">
+        <a class="btn-ghost btn-ghost--sm" href="{{ url_for('organizer_participants', event_id=e.id) }}">
+          <i class="bi bi-people" aria-hidden="true"></i>Participants
+        </a>
+        {% if e.status != 'completed' %}
+          {{ m.button('Scan', url_for('organizer_scan', event=e.id), icon='qr-code-scan', size='xs') }}
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

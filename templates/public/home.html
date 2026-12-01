@@ -1,5 +1,5 @@
 {# Home page (public). Data comes from home() in app.py:
-   upcoming, next_event, stats, categories, steps #}
+   upcoming, next_event, categories #}
 {% extends "layouts/public.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -7,7 +7,7 @@
 
 {% block content %}
 
-<!-- ============ 1. Hero: headline + search + stats | next event card ============ -->
+<!-- ============ 1. Short hero: title + search + category pills | next event ============ -->
 <section class="hero">
   <div class="panel hero__main">
     <span class="pill pill--soft"><i class="bi bi-mortarboard" aria-hidden="true"></i>College events</span>
@@ -20,14 +20,16 @@
         <span class="visually-hidden">Search events</span>
         <input type="search" name="q" placeholder="Search events">
       </label>
-      {{ m.button('Browse', type='submit') }}
+      {{ m.button('Search', type='submit') }}
     </form>
 
-    <div class="stat-row">
-      {{ m.stat_tile('calendar-event', stats.events, 'Events') }}
-      {{ m.stat_tile('people', stats.registrations, 'Registrations') }}
-      {{ m.stat_tile('award', stats.certificates, 'Certificates') }}
-    </div>
+    <nav class="chip-row mt-4 mb-0" aria-label="Browse by category">
+      {% for c in categories %}
+        <a class="pill" href="{{ url_for('events', category=c.name) }}">
+          <i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{{ c.name }}
+        </a>
+      {% endfor %}
+    </nav>
   </div>
 
   <!-- Highlight "stacked" card for the next event -->
@@ -63,7 +65,7 @@
           </div>
         </div>
 
-        {{ m.button('Register', url_for('event_detail', event_id=next_event.id), block=True) }}
+        {{ m.button('View event', url_for('event_detail', event_id=next_event.id), block=True) }}
       </article>
     </div>
   </aside>
@@ -76,34 +78,11 @@
     <a class="link-more" href="{{ url_for('events') }}">All events <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
   </div>
 
-  <nav class="chip-row" aria-label="Categories">
-    <a class="pill is-selected" href="{{ url_for('events') }}" aria-current="true">All</a>
-    {% for c in categories %}
-      <a class="pill" href="{{ url_for('events', category=c.name) }}">
-        <i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{{ c.name }}
-      </a>
-    {% endfor %}
-  </nav>
-
   <div class="event-grid">
     {% for e in upcoming %}
       {{ m.event_card(e) }}
     {% endfor %}
   </div>
-</section>
-
-<!-- ============ 3. How it works ============ -->
-<section class="panel mt-4" aria-labelledby="how-title">
-  <h2 id="how-title" class="page-title mb-3">How it works</h2>
-  <ol class="steps">
-    {% for s in steps %}
-      <li class="step">
-        {{ m.icon_tile(s.icon, 'lg') }}
-        <span class="step__label">{{ s.label }}</span>
-        <span class="step__num" aria-hidden="true">{{ loop.index }}</span>
-      </li>
-    {% endfor %}
-  </ol>
 </section>
 
 {% endblock %}

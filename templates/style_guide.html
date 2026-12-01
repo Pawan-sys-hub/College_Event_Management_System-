@@ -64,10 +64,11 @@
     <span class="pill pill--soft">Soft</span>
     <span class="pill pill--white sg-on-mist">White</span>
     <span class="badge-full">Full</span>
+    {{ m.button('Join waitlist', '#', icon='hourglass-split', size='xs') }}
   </div>
   <div class="sg-row mt-3">
-    {% for s in ['upcoming', 'ongoing', 'completed', 'full'] %}
-      <span class="status status--{{ s }}">{{ s|title }}</span>
+    {% for s in ['upcoming', 'ongoing', 'completed', 'full', 'checked_in', 'missed', 'not_yet'] %}
+      <span class="status status--{{ s }}">{{ s.replace('_', ' ')|capitalize }}</span>
     {% endfor %}
   </div>
 </section>

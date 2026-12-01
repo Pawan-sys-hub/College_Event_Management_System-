@@ -1,0 +1,162 @@
+{# Student dashboard. Data from dashboard() in app.py:
+   next_ticket, recommendations, upcoming, attended, attendance_percent,
+   registered_total, activity (chart data) #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1 class="page-title">Hi, {{ user.name.split()[0] }}</h1>
+    <p class="label mb-0">Here's what's coming up for you.</p>
+  </div>
+</div>
+
+<!-- ============ 1. Next event + For you ============ -->
+<div class="dash-top">
+  {% if next_ticket %}
+    {% set e = next_ticket.event %}
+    <section class="stacked" aria-labelledby="next-title">
+      <div class="stacked__peek" aria-hidden="true"></div>
+      <article class="card-hi">
+        <div class="d-flex align-items-center mb-3">
+          <span class="label-card" id="next-title">Next event</span>
+          <span class="pill pill--white ms-auto">{{ e.category }}</span>
+        </div>
+
+        <div class="d-flex gap-3 align-items-start">
+          <div class="date-chip">
+            <span class="date-chip__day">{{ e.date|day }}</span>
+            <span class="date-chip__month">{{ e.date|month }}</span>
+          </div>
+          <div class="flex-grow-1">
+            <h2 class="card-hi__title">{{ e.title }}</h2>
+            <ul class="meta meta--card">
+              <li><i class="bi bi-clock" aria-hidden="true"></i>{{ e.time }}</li>
+              <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ e.venue }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <a class="reg-strip" href="{{ url_for('student_ticket', ticket_id=next_ticket.id) }}">
+          <span class="reg-strip__qr" aria-hidden="true"><i class="bi bi-qr-code"></i></span>
+          <span>
+            <span class="label-card d-block">Registration ID</span>
+            <span class="code">{{ next_ticket.code }}</span>
+          </span>
+          <span class="btn-round ms-auto" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+          <span class="visually-hidden">Open ticket</span>
+        </a>
+      </article>
+    </section>
+  {% else %}
+    <section class="card-hi soon" style="min-height: 0">
+      <p class="label-card mb-2">No upcoming tickets yet.</p>
+      {{ m.button('Browse events', url_for('events')) }}
+    </section>
+  {% endif %}
+
+  <section aria-labelledby="foryou-title">
+    <h2 id="foryou-title" class="sub-title">For you</h2>
+    <div class="foryou">
+      {% for e in recommendations %}
+        <article class="foryou-tile">
+          <div class="d-flex align-items-center gap-2">
+            {{ m.icon_tile(e.icon, 'sm') }}
+            <span class="match"><strong>{{ e.match }}%</strong> match</span>
+          </div>
+          <h3 class="foryou-tile__title">
+            <a class="stretched-link" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.title }}</a>
+          </h3>
+          <p class="label mb-0">{{ e.date|nice_date }} · {{ e.venue }}</p>
+        </article>
+      {% else %}
+        <p class="label">Add interests on your profile to get suggestions.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- ============ 2. Upcoming events list ============ -->
+<section class="mt-4" aria-labelledby="up-title">
+  <div class="section-head mb-2">
+    <h2 id="up-title" class="sub-title mb-0">Upcoming events</h2>
+    <a class="link-more" href="{{ url_for('events') }}">All events <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+
+  <ul class="list-rows">
+    {% for e in upcoming %}
+      <li class="list-row list-row--student">
+        {{ m.icon_tile(e.icon, 'sm') }}
+        <div class="list-row__main">
+          <a class="list-row__name" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.title }}</a>
+          <span class="label">{{ e.category }}</span>
+        </div>
+        <span class="list-row__cell"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ e.date|nice_date }}</span>
+        <span class="list-row__cell">
+          {% if e.is_full %}{{ m.status_pill('full') }}
+          {% else %}<i class="bi bi-people" aria-hidden="true"></i>{{ e.seats_left }} left{% endif %}
+        </span>
+        <div class="dropdown">
+          <button class="kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                  aria-label="More actions for {{ e.title }}">
+            <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end cems-menu">
+            <li><a class="dropdown-item" href="{{ url_for('event_detail', event_id=e.id) }}">
+              <i class="bi bi-{{ 'hourglass-split' if e.is_full else 'pencil-square' }}" aria-hidden="true"></i>{{ 'Join waitlist' if e.is_full else 'Register' }}</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('event_calendar', event_id=e.id) }}">
+              <i class="bi bi-calendar-plus" aria-hidden="true"></i>Add to calendar</a></li>
+            <li><button class="dropdown-item" type="button" data-share
+                        data-title="{{ e.title }}" data-url="{{ url_for('event_detail', event_id=e.id, _external=True) }}">
+              <i class="bi bi-share" aria-hidden="true"></i>Share</button></li>
+          </ul>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
+
+{# ============ Right panel: attended, chart, attendance ring ============ #}
+{% block aside %}
+<aside class="side-panel" aria-label="Your activity">
+  <span class="label">Events attended</span>
+  <div class="d-flex align-items-baseline gap-2 mb-3">
+    <span class="big-num">{{ attended }}</span>
+    <span class="label">this semester</span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Chart period">
+    {% for key, text in [('week', 'Week'), ('month', 'Month'), ('semester', 'Semester')] %}
+      <button class="tabs__btn {{ 'is-active' if key == 'semester' }}" type="button" role="tab"
+              id="tab-{{ key }}" aria-controls="chart-card"
+              aria-selected="{{ 'true' if key == 'semester' else 'false' }}"
+              data-period="{{ key }}">{{ text }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="chart-card" id="chart-card" role="tabpanel" aria-labelledby="tab-semester">
+    <p class="chart-card__title">Events attended per <span id="chart-unit">month</span></p>
+    <div class="chart-box"><canvas id="activity-chart" role="img"></canvas></div>
+  </div>
+
+  <div class="ring-card">
+    {{ m.ring(attendance_percent, attendance_percent ~ '%', aria=attendance_percent ~ ' percent attendance') }}
+    <div>
+      <div class="fw-bold">Attendance</div>
+      <p class="label mb-0">You attended {{ attended }} of {{ registered_total }} events you registered for.</p>
+    </div>
+  </div>
+</aside>
+
+<script type="application/json" id="activity-data">{{ activity|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

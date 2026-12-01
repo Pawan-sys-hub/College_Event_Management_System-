@@ -13,8 +13,8 @@
 
 {# Orange action button with a white arrow box on the right.
    Gives an <a> when href is set, otherwise a <button> (e.g. type='submit'). #}
-{% macro button(label, href=None, icon='arrow-right', type='button', size='', block=False) -%}
-{% set cls = 'btn-cems' ~ (' btn-cems--' ~ size if size else '') ~ (' btn-cems--block' if block else '') %}
+{% macro button(label, href=None, icon='arrow-right', type='button', size='', block=False, extra='') -%}
+{% set cls = 'btn-cems' ~ (' btn-cems--' ~ size if size else '') ~ (' btn-cems--block' if block else '') ~ (' ' ~ extra if extra else '') %}
 {% if href %}<a class="{{ cls }}" href="{{ href }}">{% else %}<button class="{{ cls }}" type="{{ type }}">{% endif %}
   <span>{{ label }}</span>
   <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
@@ -51,7 +51,7 @@
   <div class="event-card__top">
     {{ icon_tile(e.icon) }}
     <span class="pill pill--white">{{ e.category }}</span>
-    {% if e.is_full %}<span class="badge-full ms-auto">Full</span>{% endif %}
+    {% if e.status != 'upcoming' %}{{ status_pill(e.status, 'ms-auto') }}{% endif %}
   </div>
 
   <h3 class="event-card__title">
@@ -66,9 +66,48 @@
   <div class="event-card__foot">
     {{ ring(e.percent, e.seats_left, size='sm', aria=e.seats_left ~ ' of ' ~ e.capacity ~ ' seats left') }}
     <span class="label">seats left</span>
-    <span class="btn-round ms-auto" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+    {% if e.is_full %}
+      {# Sits above the stretched link, so it is its own click target #}
+      {{ button('Join waitlist', url_for('event_detail', event_id=e.id), icon='hourglass-split',
+                size='xs', extra='ms-auto event-card__action') }}
+    {% else %}
+      <span class="btn-round ms-auto" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+    {% endif %}
   </div>
 </article>
+{%- endmacro %}
+
+
+{# Coloured status pill: upcoming / ongoing / completed / full #}
+{% macro status_pill(status, extra='') -%}
+<span class="status status--{{ status }}{% if extra %} {{ extra }}{% endif %}">{{ status|title }}</span>
+{%- endmacro %}
+
+
+{# Info tile on the event detail page: icon tile + small label + value #}
+{% macro info_tile(icon, label, value) -%}
+<div class="info-tile">
+  {{ icon_tile(icon, 'sm') }}
+  <div>
+    <div class="label">{{ label }}</div>
+    <div class="info-tile__value">{{ value }}</div>
+  </div>
+</div>
+{%- endmacro %}
+
+
+{# Form field: label, input (or slot for a select), and an error line filled by main.js.
+   Extra HTML attributes (required, minlength, pattern...) go in attrs. #}
+{% macro field(id, label, type='text', placeholder='', attrs='', icon='') -%}
+<div class="field">
+  <label class="field__label" for="{{ id }}">{{ label }}</label>
+  <div class="input-wrap">
+    {% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i>{% endif %}
+    <input class="input-cems" id="{{ id }}" name="{{ id }}" type="{{ type }}"
+           placeholder="{{ placeholder }}" aria-describedby="{{ id }}-error" {{ attrs|safe }}>
+  </div>
+  <p class="field__error" id="{{ id }}-error" aria-live="polite"></p>
+</div>
 {%- endmacro %}
 
 

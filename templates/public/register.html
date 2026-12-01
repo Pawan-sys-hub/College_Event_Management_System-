@@ -1,0 +1,57 @@
+{# Register (public). Data from register() in app.py: departments, semesters.
+   Checked in the browser by main.js (data-validate), nothing is saved yet. #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="auth-card auth-card--wide" aria-labelledby="reg-title">
+    <div class="auth-card__logo">{% include "partials/_logo.html" %}</div>
+    <h1 id="reg-title" class="page-title text-center">Create your account</h1>
+    <p class="label text-center mb-4">Students only. Use your college email.</p>
+
+    <form method="post" action="{{ url_for('register') }}" novalidate data-validate>
+      {{ m.field('name', 'Full name', 'text', 'Sita Sharma',
+                 'required minlength="3" autocomplete="name"', icon='person') }}
+      {{ m.field('email', 'College email', 'email', 'you@college.edu.np',
+                 'required autocomplete="email"', icon='envelope') }}
+
+      <div class="field-grid">
+        <div class="field">
+          <label class="field__label" for="department">Department</label>
+          <div class="input-wrap">
+            <i class="bi bi-mortarboard" aria-hidden="true"></i>
+            <select class="input-cems" id="department" name="department" required aria-describedby="department-error">
+              <option value="">Choose…</option>
+              {% for d in departments %}<option>{{ d }}</option>{% endfor %}
+            </select>
+          </div>
+          <p class="field__error" id="department-error" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="semester">Semester</label>
+          <div class="input-wrap">
+            <i class="bi bi-layers" aria-hidden="true"></i>
+            <select class="input-cems" id="semester" name="semester" required aria-describedby="semester-error">
+              <option value="">Choose…</option>
+              {% for s in semesters %}<option>{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+          <p class="field__error" id="semester-error" aria-live="polite"></p>
+        </div>
+      </div>
+
+      {{ m.field('roll_no', 'Roll no.', 'text', 'e.g. 23', 'required pattern="[0-9]{1,6}" inputmode="numeric"', icon='hash') }}
+      {{ m.field('password', 'Password', 'password', 'At least 8 characters',
+                 'required minlength="8" autocomplete="new-password"', icon='lock') }}
+
+      {{ m.button('Create account', type='submit', block=True, extra='mt-2') }}
+    </form>
+
+    <p class="label text-center mt-4 mb-0">Already registered? <a class="fw-semibold" href="{{ url_for('login') }}">Log in</a></p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{# Events list (public). Data comes from events() in app.py:
+   events (already filtered), current (active filters),
+   filter_groups [(key, label, [(value, text, icon), ...])],
+   filter_link(key, value) -> URL that changes one filter #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Events{% endblock %}
+
+{# One row of filter pills. "All" clears that filter. #}
+{% macro filter_row(key, label, options) %}
+<div class="filter-row">
+  <span class="filter-row__label" id="f-{{ key }}">{{ label }}</span>
+  <nav class="chip-row mb-0" aria-labelledby="f-{{ key }}">
+    {% set selected = current[key] %}
+    <a class="pill {{ 'is-selected' if not selected }}" href="{{ filter_link(key, '') }}"
+       {% if not selected %}aria-current="true"{% endif %}>All</a>
+    {% for value, text, icon in options %}
+      <a class="pill {{ 'is-selected' if selected == value }}" href="{{ filter_link(key, value) }}"
+         {% if selected == value %}aria-current="true"{% endif %}>
+        {% if icon %}<i class="bi bi-{{ icon }}" aria-hidden="true"></i>{% endif %}{{ text }}
+      </a>
+    {% endfor %}
+  </nav>
+</div>
+{% endmacro %}
+
+{% block content %}
+<section class="panel">
+  <div class="section-head flex-wrap">
+    <div>
+      <h1 class="page-title">Events</h1>
+      <p class="label mb-0">{{ events|length }} event{{ 's' if events|length != 1 }} found</p>
+    </div>
+
+    <!-- Search keeps the other filters as hidden fields -->
+    <form class="events-search" action="{{ url_for('events') }}" method="get" role="search">
+      {% for k in ['category', 'department', 'when'] if current[k] %}
+        <input type="hidden" name="{{ k }}" value="{{ current[k] }}">
+      {% endfor %}
+      <label class="search-pill search-pill--soft">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="visually-hidden">Search events</span>
+        <input type="search" name="q" value="{{ current.q }}" placeholder="Search by title or venue">
+      </label>
+    </form>
+  </div>
+
+  <div class="filters">
+    {% for key, label, options in filter_groups %}
+      {{ filter_row(key, label, options) }}
+    {% endfor %}
+  </div>
+
+  {% if events %}
+    <div class="event-grid">
+      {% for e in events %}{{ m.event_card(e) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      {{ m.icon_tile('calendar-x', 'lg') }}
+      <p class="page-title fs-5">No events match</p>
+      <a class="link-more" href="{{ url_for('events') }}">Clear all filters <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
