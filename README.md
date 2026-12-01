@@ -1,9 +1,9 @@
 # CEMS – College Event Management System
 
 BCA 6th semester, Project II (Tribhuvan University).
-**Backend phase in progress:** app factory, blueprints, MySQL models, login and roles are done.
-Event pages (public, admin, organizer) use the database. Student tickets/certificates and the
-admin dashboard/users/reports still read `app/mock_data.py` until their steps.
+**Backend phase in progress.** Done: app factory, blueprints, MySQL models, login and roles,
+event pages, registration with waitlist, QR tickets and check-in, "For you" recommendations.
+Still on `app/mock_data.py`: student certificates, admin dashboard / users / reports.
 
 ## Run it
 
@@ -27,6 +27,10 @@ Test accounts from `seed.py` (development only):
 | Student | sita@college.edu.np (also aarav@, kriti@, rohan@, nisha@, ujjwal@, binita@, sagar@, pooja@, dipesh@) | Student@123 |
 
 Run the tests (they use a temporary SQLite database, not MySQL): `pytest -q`
+
+Demo data from `seed.py`: **Python Bootcamp** is full (8 seats) with Dipesh #1 and Pooja #2 on the
+waitlist. Log in as sita@ → cancel her Bootcamp ticket → log in as dipesh@: he now has a ticket.
+Sita attended the UI/UX workshop on 1 Dec (shows on her dashboard).
 
 After changing `app/models.py`: `flask --app run db migrate -m "what changed"` then `flask --app run db upgrade`.
 
@@ -78,8 +82,13 @@ College_Event_Management_System/
 │   │   ├── auth/       log in, register, profile
 │   │   ├── student/    dashboard, tickets, certificates   (URLs: /dashboard, /tickets ...)
 │   │   ├── organizer/  my events, participants, scan      (URLs: /organizer/...)
-│   │   └── admin/      dashboard, events, users, reports  (URLs: /admin/...)
-│   ├── services/       algorithms.py (hand-written algorithms), events.py (save/delete, banner upload)
+│   │   ├── admin/      dashboard, events, users, reports  (URLs: /admin/...)
+│   │   └── api/        JSON for JavaScript: POST /api/scan, live attendance (URLs: /api/...)
+│   ├── services/       algorithms.py   hand-written algorithms (cosine similarity, FIFO waitlist, clash, status, %)
+│   │                   events.py       event save/delete, banner upload
+│   │                   registration.py register (row lock) / cancel / promote from waitlist
+│   │                   qr.py           QR tokens and images (static/qr/)
+│   │                   stats.py        dashboard numbers, chart data, recommendations
 │   ├── templates/      HTML pages (Jinja2): base.html, layouts/, partials/, one folder per role
 │   └── static/         css/cems.css, js/, img/
 ├── migrations/         Database migrations (created by flask db init)

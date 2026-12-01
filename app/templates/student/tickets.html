@@ -1,4 +1,4 @@
-{# My tickets. Data from student_tickets() in app.py: tickets, counts, status_labels #}
+{# My tickets. Data from student.tickets(): tickets (Registration rows), counts, status_labels #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -6,6 +6,13 @@
 
 {% block content %}
 {{ m.page_head('My tickets', tickets|length ~ ' tickets') }}
+{% if not tickets %}
+  <div class="empty">
+    {{ m.icon_tile('ticket-perforated', 'lg') }}
+    <p class="page-title fs-5">No tickets yet</p>
+    {{ m.button('Browse events', url_for('public.events'), size='sm') }}
+  </div>
+{% endif %}
 
 <!-- Filter pills (handled in the browser, see the script below) -->
 <div class="chip-row" role="group" aria-label="Filter tickets">
@@ -19,7 +26,7 @@
 
 <ul class="ticket-list">
   {% for t in tickets %}
-    <li class="ticket-row" data-status="{{ t.status }}">
+    <li class="ticket-row" data-status="{{ t.ticket_status }}">
       <div class="date-chip date-chip--soft">
         <span class="date-chip__day">{{ t.event.date|day }}</span>
         <span class="date-chip__month">{{ t.event.date|month }}</span>
@@ -32,7 +39,7 @@
         </ul>
       </div>
       <span class="code ticket-row__code">{{ t.code }}</span>
-      <span class="status status--{{ t.status }}">{{ t.status_label }}</span>
+      <span class="status status--{{ t.ticket_status }}">{{ t.status_label }}{% if t.waitlist_position %} #{{ t.waitlist_position }}{% endif %}</span>
       <i class="bi bi-chevron-right ticket-row__go" aria-hidden="true"></i>
     </li>
   {% endfor %}

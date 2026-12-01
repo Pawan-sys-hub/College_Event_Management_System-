@@ -1,5 +1,6 @@
 {# Organizer: scan tickets at the door. Phone-first.
-   Data from organizer.scan(): event, my_events, scan_data, checked, percent, demo_codes.
+   Data from organizer.scan(): event, my_events, total, checked, percent, demo_codes.
+   Every scan is sent to POST /api/scan (blueprints/api/routes.py), which saves the check-in.
    The scanning logic is in static/js/scan.js. #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
@@ -7,7 +8,7 @@
 {% block title %}Scan tickets{% endblock %}
 
 {% block content %}
-<div class="scan">
+<div class="scan" id="scan-page" data-event-id="{{ event.id }}" data-api="{{ url_for('api.scan') }}">
   <h1 class="visually-hidden">Scan tickets</h1>
 
   <!-- Event selector -->
@@ -31,11 +32,11 @@
   <!-- Progress -->
   <div class="scan-progress">
     <div class="d-flex align-items-baseline justify-content-between">
-      <span><strong class="fs-5" id="count-in">{{ checked }}</strong><span class="label">/{{ scan_data.total }} checked in</span></span>
+      <span><strong class="fs-5" id="count-in">{{ checked }}</strong><span class="label">/<span id="count-total">{{ total }}</span> checked in</span></span>
       <span class="label" id="count-pct">{{ percent }}%</span>
     </div>
     <div class="bar bar--lg" role="progressbar" aria-label="Checked in"
-         aria-valuemin="0" aria-valuemax="{{ scan_data.total }}" aria-valuenow="{{ checked }}">
+         aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ checked }}">
       <span id="count-bar" style="width: {{ percent }}%"></span>
     </div>
   </div>
@@ -73,7 +74,7 @@
     <div class="manual__row">
       <div class="input-wrap flex-grow-1">
         <i class="bi bi-keyboard" aria-hidden="true"></i>
-        <input class="input-cems" id="manual-code" type="text" placeholder="CEMS-2026-7001"
+        <input class="input-cems" id="manual-code" type="text" placeholder="CEMS-00042"
                autocapitalize="characters" spellcheck="false">
       </div>
       {{ m.button('Check', type='submit', size='sm') }}
@@ -90,7 +91,6 @@
 
 </div>
 
-<script type="application/json" id="scan-data">{{ scan_data|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}

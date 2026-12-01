@@ -1,6 +1,7 @@
 """
 Fill the database with test data: 6 categories, 1 admin, 2 organizers,
-10 students and 10 events (December 2026 / January 2027).
+10 students, 10 events (December 2026 / January 2027) and some registrations
+(one full event with a waitlist, one finished event with attendance).
 
 Run AFTER the tables exist (flask --app run db upgrade):
 
@@ -17,6 +18,7 @@ from sqlalchemy import inspect
 from app import create_app
 from app.extensions import db
 from app.models import Category, Certificate, Event, Registration, User
+from app.services.qr import new_token
 
 # ----- test accounts (development only) -----
 ADMIN_PASSWORD = "Admin@123"
@@ -54,7 +56,7 @@ EVENTS = [
      "Project expo, coding contest and tech talks by alumni working in Kathmandu's IT companies."),
     ("Inter-College Futsal Cup", "Sports", "All", "Futsal Ground", datetime(2026, 12, 15, 8, 0), 6, 64, 1,
      "Knock-out futsal tournament with 8 teams. Register as a player; teams are made on the day."),
-    ("Python Bootcamp", "Workshop", "BCA", "Computer Lab 2", datetime(2026, 12, 18, 11, 0), 4, 40, 0,
+    ("Python Bootcamp", "Workshop", "BCA", "Computer Lab 2", datetime(2026, 12, 18, 11, 0), 4, 8, 0,
      "Hands-on Python from the basics to a small Flask web app, in one day."),
     ("Cultural Evening", "Culture", "All", "Open Theatre", datetime(2026, 12, 20, 16, 0), 3, 300, 1,
      "Music, dance and drama by students, with traditional food stalls."),
@@ -69,6 +71,23 @@ EVENTS = [
     ("Cyber Security Seminar", "Seminar", "All", "Seminar Hall", datetime(2027, 1, 20, 14, 0), 2, 80, 0,
      "Staying safe online: strong passwords, phishing, mobile banking scams and two-factor login."),
 ]
+
+
+# Sample registrations: event title -> list of (student first name, minutes after 09:00 on 20 Nov
+# when they registered, checked in at "HH:MM" or None). Order of registering = waitlist order.
+REGISTRATIONS = {
+    # finished event with attendance (for the dashboard chart and the attendance ring)
+    "UI/UX Design Workshop": [("Sita", 0, "09:52"), ("Binita", 5, "09:58"), ("Aarav", 9, "10:03"),
+                              ("Ujjwal", 14, "10:11"), ("Rohan", 20, None), ("Kriti", 31, "10:20"),
+                              ("Pooja", 40, None)],
+    "Tech Fest 2026": [("Sita", 3, None), ("Aarav", 4, None), ("Ujjwal", 7, None), ("Pooja", 12, None),
+                       ("Dipesh", 15, None)],
+    # 8 seats: the first 8 get a seat, the last 2 are on the waitlist (FIFO demo)
+    "Python Bootcamp": [("Sita", 1, None), ("Aarav", 2, None), ("Ujjwal", 3, None), ("Binita", 4, None),
+                        ("Kriti", 5, None), ("Rohan", 6, None), ("Nisha", 7, None), ("Sagar", 8, None),
+                        ("Dipesh", 9, None), ("Pooja", 10, None)],
+    "Inter-College Futsal Cup": [("Rohan", 2, None), ("Sagar", 3, None), ("Dipesh", 6, None)],
+}
 
 
 def make_user(name, email, role, password, department=None, semester=None, roll_no=None, interests=""):
@@ -106,6 +125,22 @@ def seed():
             # registration closes the evening before the event
             registration_deadline=(start - timedelta(days=1)).replace(hour=23, minute=59),
             capacity=capacity, organizer=organizers[org], description=description))
+    db.session.flush()
+
+    # Registrations are added directly (not through register_for_event()), because some events
+    # are already over and their deadline has passed. QR images are made when a ticket is opened.
+    students = {u.name.split()[0]: u for u in db.session.scalars(db.select(User).filter_by(role="student"))}
+    for title, rows in REGISTRATIONS.items():
+        event = db.session.scalar(db.select(Event).filter_by(title=title))
+        for position, (first_name, minutes, checked_in) in enumerate(rows):
+            db.session.add(Registration(
+                user=students[first_name], event=event, qr_token=new_token(),
+                status="registered" if position < event.capacity else "waitlisted",
+                created_at=datetime(2026, 11, 20, 9, 0) + timedelta(minutes=minutes),
+                attended=checked_in is not None,
+                checked_in_at=datetime.combine(event.start_at.date(),
+                                               datetime.strptime(checked_in, "%H:%M").time())
+                if checked_in else None))
 
     db.session.commit()
 
@@ -123,7 +158,8 @@ if __name__ == "__main__":
 
         seed()
         print(f"Seeded {len(CATEGORIES)} categories, 1 admin, {len(ORGANIZERS)} organizers, "
-              f"{len(STUDENTS)} students and {len(EVENTS)} events.")
+              f"{len(STUDENTS)} students, {len(EVENTS)} events and "
+              f"{sum(len(r) for r in REGISTRATIONS.values())} registrations.")
         print(f"  admin:      {ADMIN['email']} / {ADMIN_PASSWORD}")
         print(f"  organizers: prakash@college.edu.np, anjali@college.edu.np / {ORGANIZER_PASSWORD}")
         print(f"  students:   sita@college.edu.np (and 9 more) / {STUDENT_PASSWORD}")

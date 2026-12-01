@@ -121,8 +121,12 @@ def save_event(form, event=None, organizer_id=None):
 
 
 def delete_event(event):
-    """Delete an event, its registrations (cascade in models.py) and its banner file."""
+    """Delete an event, its registrations (cascade in models.py), its banner and ticket QR images."""
+    from app.services.qr import delete_qr
     banner = event.banner
+    tokens = [r.qr_token for r in event.registrations]
     db.session.delete(event)
     db.session.commit()
     delete_banner(banner)
+    for token in tokens:
+        delete_qr(token)

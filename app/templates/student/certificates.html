@@ -1,4 +1,4 @@
-{# Certificates. Data from student_certificates() in app.py: certificates [{event, code}] #}
+{# Certificates. Data from student.certificates(): certificates (Certificate rows) #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -10,21 +10,22 @@
 {% if certificates %}
   <div class="cert-grid">
     {% for c in certificates %}
+      {% set e = c.registration.event %}
       <article class="cert-card">
         <div class="d-flex align-items-center gap-2">
           {{ m.icon_tile('award') }}
-          <span class="pill pill--white ms-auto">{{ c.event.category }}</span>
+          <span class="pill pill--white ms-auto">{{ e.category }}</span>
         </div>
         <div>
-          <h2 class="cert-card__title">{{ c.event.title }}</h2>
+          <h2 class="cert-card__title">{{ e.title }}</h2>
           <ul class="meta">
-            <li><i class="bi bi-calendar3" aria-hidden="true"></i>{{ c.event.date.strftime('%d %b %Y') }}</li>
+            <li><i class="bi bi-calendar3" aria-hidden="true"></i>{{ e.start_at.strftime('%d %b %Y') }}</li>
           </ul>
         </div>
-        <span class="code label">{{ c.code }}</span>
-        {# Real PDF comes in the backend phase #}
-        {{ m.button('Download', icon='download', size='sm', block=True,
-                    attrs='data-toast="The PDF certificate will be available once the backend is built." aria-label="Download certificate for ' ~ c.event.title|e ~ '"') }}
+        <span class="code label">{{ c.certificate_no }}</span>
+        {{ m.button('Download PDF', url_for('student.certificate_download', certificate_id=c.id),
+                    icon='download', size='sm', block=True,
+                    attrs='aria-label="Download certificate for ' ~ e.title|e ~ '"') }}
       </article>
     {% endfor %}
   </div>

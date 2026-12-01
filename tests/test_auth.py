@@ -1,4 +1,6 @@
 """Register, login, logout, remember me, and role protection on every route."""
+import re
+
 import pytest
 
 from app.extensions import db
@@ -64,14 +66,40 @@ def test_logout_needs_post_and_logs_out(client):
 
 
 # ----- role protection: every protected route, every role -----
+def fill_ids(rule):
+    """/tickets/<int:ticket_id> -> /tickets/1"""
+    return re.sub(r"<int:\w+>", "1", rule)
+
+
 def protected_routes(app):
     """All GET routes of the student / organizer / admin blueprints, with ids filled in."""
     urls = []
     for rule in app.url_map.iter_rules():
         if rule.endpoint.split(".")[0] in ("student", "organizer", "admin") and "GET" in rule.methods:
-            urls.append((rule.endpoint.split(".")[0], rule.rule.replace("<int:event_id>", "1")
-                         .replace("<int:ticket_id>", "1")))
+            urls.append((rule.endpoint.split(".")[0], fill_ids(rule.rule)))
     return urls
+
+
+# Routes anyone may open (everything else must refuse visitors)
+PUBLIC = {"static", "public.home", "public.events", "public.event_detail", "public.event_calendar",
+          "public.style_guide", "auth.login", "auth.register"}
+
+
+def test_every_non_public_route_refuses_visitors(app, client):
+    """Walk EVERY route of the app, GET and POST: a visitor must be sent to login (302)
+    or get 401 (JSON API). This catches a new route that forgot its role check."""
+    checked = 0
+    for rule in app.url_map.iter_rules():
+        if rule.endpoint in PUBLIC:
+            continue
+        url = fill_ids(rule.rule)
+        for method in rule.methods & {"GET", "POST"}:
+            r = client.open(url, method=method, json={} if rule.endpoint.startswith("api.") else None)
+            assert r.status_code in (302, 401), (method, url, r.status_code)
+            if r.status_code == 302:
+                assert "/login" in r.headers["Location"], (method, url)
+            checked += 1
+    assert checked > 25
 
 
 def test_visitors_are_sent_to_login(app, client):
@@ -89,7 +117,8 @@ def test_roles_only_open_their_own_pages(app, client, email, role):
             continue                       # /dashboard redirects every role to its own home
         code = client.get(url).status_code
         if area == role:
-            assert code in (200, 302), (role, url, code)      # 302: e.g. scan page with no events
+            # 302: e.g. scan page with no events; 404: test ids like /tickets/1 that don't exist
+            assert code in (200, 302, 404), (role, url, code)
         else:
             assert code == 403, (role, url, code)
 

@@ -52,7 +52,9 @@ class Config:
     # Folders for uploaded / generated files (ignored by git, created when needed)
     BANNER_FOLDER = os.path.join(BASE_DIR, "app", "static", "uploads", "banners")
     QR_FOLDER = os.path.join(BASE_DIR, "app", "static", "qr")
-    CERTIFICATE_FOLDER = os.path.join(BASE_DIR, "app", "static", "certificates")
+    # Certificates are NOT in static/ (anyone could download them by guessing the URL);
+    # they are sent only by the /certificates/<id>/download route, to their owner.
+    CERTIFICATE_FOLDER = os.path.join(BASE_DIR, "instance", "certificates")
 
     # Login cookies
     REMEMBER_COOKIE_DURATION = timedelta(days=14)   # "Remember me" keeps you logged in 14 days

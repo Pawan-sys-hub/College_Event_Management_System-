@@ -1,55 +1,40 @@
 """
-Admin pages: dashboard, manage events, users, reports.
-
+Admin pages: dashboard, manage events, users, attendance reports (+ CSV export).
 Only admins can open them (@role_required("admin")).
-Manage events + event form use the database.
-TEMPORARY: dashboard, users and reports still read app/mock_data.py until their step.
 """
-from datetime import date, datetime, timedelta
+import csv
+import io
+from datetime import datetime
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 
-from app.constants import ADMIN_ROWS_PER_PAGE
+from app.constants import ADMIN_ROWS_PER_PAGE, ROLES
 from app.decorators import role_required
 from app.extensions import db
 from app.forms import EventForm
-from app.mock_data import *  # noqa: F401,F403  (TEMPORARY: dashboard, users, reports until their step)
-from app.models import Category, Event, Registration
+from app.models import Category, Event, Registration, User
+from app.services.algorithms import attendance_percentage
 from app.services.events import BannerError, delete_event, fill_form_choices, save_event
+from app.services.stats import admin_overview, attendance_rows, waitlist_queue
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
-
-
-def attendance_rows():
-    """One row per event that has happened (or is happening): registered, attended, %."""
-    rows = []
-    for e in sorted(EVENTS, key=lambda e: e["date"]):
-        if e["status"] in ("completed", "ongoing"):
-            rows.append({"event": e, "registered": e["registered"], "attended": e["checked_in"],
-                         "percent": round(e["checked_in"] * 100 / e["registered"])})
-    return rows
 
 
 @bp.route("")
 @role_required("admin")
 def dashboard():
-    rows = attendance_rows()
-    avg = round(sum(r["attended"] for r in rows) * 100 / sum(r["registered"] for r in rows))
-    waitlist = [{**w, "event": find_event(w["event_id"])} for w in WAITLIST]
-    stats = {
-        "registrations": sum(e["registered"] for e in EVENTS),
-        "this_month": REGISTRATION_TREND["values"][-1],
-        "events": len(EVENTS),
-        "open": sum(ADMIN_STATUS[e["status"]] == "open" for e in EVENTS),
-        "waitlist": len(WAITLIST),
-        "certificates": sum(e["checked_in"] for e in EVENTS if e["status"] == "completed"),
-    }
+    now = datetime.now()
     # The 5 nearest open/full events, then the 2 most recently finished ones
-    active = sorted((e for e in EVENTS if e["status"] != "completed"), key=lambda e: e["date"])
-    done = sorted((e for e in EVENTS if e["status"] == "completed"), key=lambda e: e["date"], reverse=True)
-    return render_template("admin/dashboard.html", stats=stats, events=active[:5] + done[:2],
-                           avg_attendance=avg, trend=REGISTRATION_TREND, waitlist=waitlist,
-                           admin_status=ADMIN_STATUS)
+    active = db.session.scalars(db.select(Event)
+                                .where(Event.end_at >= now, Event.is_cancelled.is_(False))
+                                .order_by(Event.start_at).limit(5)).all()
+    done = db.session.scalars(db.select(Event)
+                              .where(Event.end_at < now, Event.is_cancelled.is_(False))
+                              .order_by(Event.start_at.desc()).limit(2)).all()
+    # the line chart loads its data from /api/admin/trend (see charts.js)
+    return render_template("admin/dashboard.html", stats=admin_overview(now),
+                           events=active + done, waitlist=waitlist_queue())
 
 
 # ---------------------------------------------------------------------------
@@ -129,20 +114,81 @@ def event_delete(event_id):
     return redirect(url_for("admin.events"))
 
 
+# ---------------------------------------------------------------------------
+# Users
+# ---------------------------------------------------------------------------
+
 @bp.route("/users")
 @role_required("admin")
 def users():
-    counts = {r: sum(u["role"] == r for u in ALL_USERS) for r in ROLES}
-    return render_template("admin/users.html", users=ALL_USERS, counts=counts)
+    q = request.args.get("q", "").strip()
+    role = request.args.get("role", "")
+    query = db.select(User).order_by(User.role, User.name)
+    if q:
+        query = query.where(User.name.contains(q, autoescape=True) | User.email.contains(q, autoescape=True))
+    if role in ROLES:
+        query = query.where(User.role == role)
+    page = db.paginate(query, page=request.args.get("page", 1, type=int),
+                       per_page=ADMIN_ROWS_PER_PAGE, error_out=False)
+    counts = {r: db.session.scalar(db.select(db.func.count(User.id)).filter_by(role=r)) for r in ROLES}
+    return render_template("admin/users.html", users=page.items, page=page, counts=counts,
+                           current={"q": q, "role": role})
+
+
+@bp.route("/users/<int:user_id>/role", methods=["POST"])
+@role_required("admin")
+def change_role(user_id):
+    user = db.get_or_404(User, user_id)
+    new_role = request.form.get("role", "")
+    if new_role not in ROLES:
+        abort(400)
+    if user.id == current_user.id and new_role != "admin":
+        # stops the last admin from locking everyone out of the admin pages
+        flash("You can't remove your own admin role.", "error")
+    else:
+        user.role = new_role
+        db.session.commit()
+        flash(f"{user.name} is now {'an' if new_role == 'admin' else 'a'} {new_role}.", "success")
+    # back to the same list page (the form sends the current search/filter/page as hidden fields)
+    keep = {k: request.form[k] for k in ("q", "role_filter", "page") if request.form.get(k)}
+    if "role_filter" in keep:
+        keep["role"] = keep.pop("role_filter")
+    return redirect(url_for("admin.users", **keep))
+
+
+# ---------------------------------------------------------------------------
+# Attendance & reports
+# ---------------------------------------------------------------------------
+
+def report_totals(rows):
+    registered = sum(r["registered"] for r in rows)
+    attended = sum(r["attended"] for r in rows)
+    return {"registered": registered, "attended": attended,
+            "percent": attendance_percentage(attended, registered)}
 
 
 @bp.route("/reports")
 @role_required("admin")
 def reports():
+    rows = attendance_rows()     # the bar chart loads the same numbers from /api/admin/attendance
+    return render_template("admin/reports.html", rows=rows, totals=report_totals(rows))
+
+
+@bp.route("/reports.csv")
+@role_required("admin")
+def reports_csv():
+    """Download the attendance table as a CSV file (opens in Excel)."""
     rows = attendance_rows()
-    chart = {"labels": [r["event"]["title"] for r in rows],
-             "values": [r["percent"] for r in rows]}
-    totals = {"registered": sum(r["registered"] for r in rows),
-              "attended": sum(r["attended"] for r in rows)}
-    totals["percent"] = round(totals["attended"] * 100 / totals["registered"])
-    return render_template("admin/reports.html", rows=rows, chart=chart, totals=totals)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Event", "Category", "Date", "Venue", "Organizer", "Registered", "Attended", "Attendance %"])
+    for r in rows:
+        e = r["event"]
+        writer.writerow([e.title, e.category_name, e.start_at.strftime("%Y-%m-%d %H:%M"), e.venue,
+                         e.organizer.name, r["registered"], r["attended"], r["percent"]])
+    totals = report_totals(rows)
+    writer.writerow(["Total", "", "", "", "", totals["registered"], totals["attended"], totals["percent"]])
+    filename = f"cems-attendance-{datetime.now():%Y-%m-%d}.csv"
+    # "\ufeff" (BOM) at the start tells Excel the file is UTF-8, so Nepali/special characters show correctly
+    return Response("\ufeff" + buffer.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={filename}"})

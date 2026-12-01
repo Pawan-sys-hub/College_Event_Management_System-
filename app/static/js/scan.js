@@ -1,14 +1,18 @@
 /* scan.js — ticket scanning for organizers (/organizer/scan).
 
-   FRONTEND PHASE: tickets are checked against the mock data the page gives us
-   in <script id="scan-data">. In the backend phase checkCode() will send the
-   code to the server instead (fetch POST), and the server will save the check-in.
-
-   Uses the html5-qrcode library (loaded from a CDN in scan.html). */
+   1. The camera (html5-qrcode library) reads the QR -> the secret token inside it.
+      Or the organizer types the short code (CEMS-00042) in the manual box.
+   2. sendCode() POSTs it to /api/scan with the event id and the CSRF token.
+   3. The server checks the ticket, saves the check-in, and answers with one of:
+        success | already_checked_in | wrong_event | invalid
+   4. showResult() shows the matching card; the progress bar uses the counts in the answer. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  var data = JSON.parse(document.getElementById("scan-data").textContent);
-  var checkedIn = Object.keys(data.tickets).filter(function (c) { return data.tickets[c].checked_in; }).length;
+  var page = document.getElementById("scan-page");
+  if (!page) return;
+  var eventId = Number(page.dataset.eventId);
+  var apiUrl = page.dataset.api;
+  var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
   var el = {
     result: document.getElementById("scan-result"),
@@ -19,62 +23,74 @@ document.addEventListener("DOMContentLoaded", function () {
     start: document.getElementById("cam-start"),
     stop: document.getElementById("cam-stop"),
     countIn: document.getElementById("count-in"),
+    countTotal: document.getElementById("count-total"),
     countPct: document.getElementById("count-pct"),
     bar: document.getElementById("count-bar"),
   };
 
   var scanner = null;        // the Html5Qrcode object while the camera is on
-  var busy = false;          // ignore new reads while a result is showing
+  var busy = false;          // ignore new reads while a request / result is showing
 
 
-  /* ---------- 1. Decide what a code means ---------- */
-  function checkCode(raw) {
-    var code = raw.trim().toUpperCase();
-    if (!code) return;
+  /* ---------- 1. Send a code to the server ---------- */
+  function sendCode(code) {
+    code = code.trim();
+    if (!code || busy) return;
+    busy = true;
 
-    var ticket = data.tickets[code];
-
-    if (ticket && !ticket.checked_in) {
-      ticket.checked_in = true;
-      ticket.time = timeNow();
-      checkedIn++;
-      updateProgress();
-      showResult("ok", "bi-check-lg", ticket.name,
-                 "Roll " + ticket.roll_no + " · checked in at " + ticket.time);
-    } else if (ticket) {
-      showResult("warn", "bi-exclamation-lg", "Already checked in",
-                 ticket.name + " came in at " + ticket.time);
-    } else if (data.other[code]) {
-      showResult("bad", "bi-x-lg", "Wrong event",
-                 "This ticket is for " + data.other[code] + ".");
-    } else {
-      showResult("bad", "bi-question-lg", "Ticket not found",
-                 code + " is not a valid registration ID.");
-    }
+    fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ token: code, event_id: eventId }),
+    })
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        if (data.result === "error") {
+          showResult("bad", "bi-x-lg", "Not allowed", data.message);
+        } else {
+          showAnswer(data);
+          updateProgress(data);
+        }
+      })
+      .catch(function () {
+        showResult("bad", "bi-wifi-off", "No connection", "Check the internet and try again.");
+      })
+      .finally(function () {
+        // wait 2 seconds before the next scan, so one QR is not read many times
+        setTimeout(function () { busy = false; }, 2000);
+      });
   }
 
 
-  /* ---------- 2. Show the result card ---------- */
+  /* ---------- 2. Show what the server said ---------- */
+  function showAnswer(data) {
+    if (data.result === "success") {
+      showResult("ok", "bi-check-lg", data.name, "Roll " + data.roll_no + " · checked in at " + data.time);
+    } else if (data.result === "already_checked_in") {
+      showResult("warn", "bi-exclamation-lg", "Already checked in", data.name + " came in at " + data.time);
+    } else if (data.result === "wrong_event") {
+      showResult("bad", "bi-x-lg", "Wrong event", data.message);
+    } else {
+      showResult("bad", "bi-question-lg", "Invalid ticket", data.message);
+    }
+  }
+
   function showResult(kind, icon, title, text) {
     el.result.className = "scan-result scan-result--" + kind;
     el.icon.innerHTML = '<i class="bi ' + icon + '"></i>';
     el.title.textContent = title;
     el.text.textContent = text;
-
-    // Short vibration on phones that support it (long buzz for problems)
+    // Short vibration on phones (long buzz for problems)
     if (navigator.vibrate) navigator.vibrate(kind === "ok" ? 80 : [60, 60, 60]);
   }
 
-  function updateProgress() {
-    var pct = Math.round(checkedIn * 100 / data.total);
-    el.countIn.textContent = checkedIn;
-    el.countPct.textContent = pct + "%";
-    el.bar.style.width = pct + "%";
-    el.bar.parentElement.setAttribute("aria-valuenow", checkedIn);
-  }
-
-  function timeNow() {
-    return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function updateProgress(data) {
+    el.countIn.textContent = data.checked_in;
+    el.countTotal.textContent = data.total;
+    el.countPct.textContent = data.percent + "%";
+    el.bar.style.width = data.percent + "%";
+    el.bar.parentElement.setAttribute("aria-valuenow", data.checked_in);
+    el.bar.parentElement.setAttribute("aria-valuemax", data.total);
   }
 
 
@@ -89,14 +105,14 @@ document.addEventListener("DOMContentLoaded", function () {
     scanner.start(
       { facingMode: "environment" },                     // back camera on phones
       { fps: 10, qrbox: { width: 220, height: 220 } },
-      onScan
+      sendCode                                           // called with the text inside the QR
     ).then(function () {
       el.idle.classList.add("d-none");
       el.stop.classList.remove("d-none");
     }).catch(function () {
       scanner = null;
       showResult("bad", "bi-camera-video-off", "Camera not available",
-                 "Allow camera access, or enter the ID below.");
+                 "Allow camera access (works on localhost or https), or enter the ID below.");
     });
   });
 
@@ -110,14 +126,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  function onScan(text) {
-    if (busy) return;
-    busy = true;
-    checkCode(text);
-    // Wait 2 seconds before reading the next ticket, so one QR is not read twice
-    setTimeout(function () { busy = false; }, 2000);
-  }
-
 
   /* ---------- 4. Manual entry + demo codes ---------- */
   var manualInput = document.getElementById("manual-code");
@@ -127,13 +135,11 @@ document.addEventListener("DOMContentLoaded", function () {
       manualInput.focus();
       return;
     }
-    checkCode(manualInput.value);
+    sendCode(manualInput.value);
     manualInput.value = "";
   });
 
   document.querySelectorAll("[data-demo-code]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      checkCode(btn.dataset.demoCode);
-    });
+    btn.addEventListener("click", function () { sendCode(btn.dataset.demoCode); });
   });
 });

@@ -1,12 +1,16 @@
 /* dashboard.js — student dashboard: "Events attended" line chart + Week / Month / Semester tabs.
-   Data comes from the <script id="activity-data"> block (ACTIVITY in app.py).
-   lineChart() comes from charts.js, which is loaded first. */
+   Data comes from GET /api/student/activity (the canvas's data-src), calculated from the
+   student's check-ins in the database (stats.student_activity()).
+   lineChart() and loadJSON() come from charts.js, which is loaded first. */
 
 document.addEventListener("DOMContentLoaded", function () {
   var canvas = document.getElementById("activity-chart");
   if (!canvas || !window.Chart) return;
 
-  var data = JSON.parse(document.getElementById("activity-data").textContent);
+  loadJSON(canvas).then(function (data) { setUp(canvas, data); }).catch(function () {});
+});
+
+function setUp(canvas, data) {
   var units = { week: "day", month: "week", semester: "month" };
 
   var chart = lineChart(canvas, data.semester.labels, data.semester.values, function (c) {
@@ -49,4 +53,4 @@ document.addEventListener("DOMContentLoaded", function () {
       describe(period);
     });
   });
-});
+}

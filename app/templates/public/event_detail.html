@@ -56,6 +56,8 @@
       </div>
     </div>
 
+    {% if event.waitlisted %}<p class="label mb-0">{{ event.waitlisted }} on the waitlist</p>{% endif %}
+
     <ul class="rule-chips" aria-label="Registration rules">
       <li class="pill pill--soft"><i class="bi bi-person-check" aria-hidden="true"></i>1 per student</li>
       <li class="pill pill--soft"><i class="bi bi-calendar2-x" aria-hidden="true"></i>No clash</li>
@@ -73,19 +75,32 @@
       <p class="label mt-2 mb-0">{{ "All seats are taken. You'll get a seat if someone cancels." if event.is_full else "You'll get a QR ticket after registering." }}</p>
     {% elif current_user.role != 'student' %}
       <p class="label mb-0">Only students can register for events.</p>
-    {% elif my_registration and my_registration.status != 'cancelled' %}
-      <p class="notice mb-0"><i class="bi bi-check-circle" aria-hidden="true"></i>
-        {{ "You're on the waitlist." if my_registration.status == 'waitlisted' else "You're registered." }}</p>
+    {% elif my_registration and my_registration.status == 'registered' %}
+      <p class="notice mb-3"><i class="bi bi-check-circle" aria-hidden="true"></i>You're registered.</p>
+      {{ m.button('View my ticket', url_for('student.ticket', ticket_id=my_registration.id), icon='qr-code', block=True) }}
+    {% elif my_registration and my_registration.status == 'waitlisted' %}
+      <div class="waitlist-box">
+        <span class="waitlist-box__pos" aria-hidden="true">#{{ my_registration.waitlist_position }}</span>
+        <div>
+          <div class="fw-bold">You're number {{ my_registration.waitlist_position }} on the waitlist</div>
+          <p class="label mb-0">If someone cancels, the first person on the list gets the seat automatically.</p>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('student.cancel', ticket_id=my_registration.id) }}" class="mt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn-ghost w-100 justify-content-center" type="submit">Leave the waitlist</button>
+      </form>
     {% elif not event.registration_open %}
       <p class="label mb-0">Registration for this event is closed.</p>
-    {% elif event.is_full %}
-      {# TEMPORARY: registration is built in the next step #}
-      {{ m.button('Join waitlist', icon='hourglass-split', block=True,
-                  attrs='data-toast="Registration is built in the next step."') }}
-      <p class="label mt-2 mb-0">All seats are taken. You'll get a seat if someone cancels.</p>
     {% else %}
-      {{ m.button('Register', block=True, attrs='data-toast="Registration is built in the next step."') }}
-      <p class="label mt-2 mb-0">You'll get a QR ticket after registering.</p>
+      {# POST + CSRF token. The server decides: registered (seat left) or waitlisted (full). #}
+      <form method="post" action="{{ url_for('student.register', event_id=event.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ m.button('Join waitlist' if event.is_full else 'Register', type='submit',
+                    icon='hourglass-split' if event.is_full else 'arrow-right', block=True) }}
+      </form>
+      <p class="label mt-2 mb-0">{{ "All seats are taken. You'll get a seat automatically if someone cancels."
+                                   if event.is_full else "You'll get a QR ticket after registering." }}</p>
     {% endif %}
   </aside>
 

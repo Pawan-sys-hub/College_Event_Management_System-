@@ -1,0 +1,15 @@
+{# Shown when something breaks on the server (errorhandler(500) in app/__init__.py).
+   No technical details here: those go to the server log, not to visitors. #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Something went wrong{% endblock %}
+
+{% block content %}
+<section class="panel soon">
+  {{ m.icon_tile('exclamation-triangle', 'lg') }}
+  <h1 class="display-num mb-0">500</h1>
+  <p class="label">Something went wrong on our side. Please try again in a moment.</p>
+  {{ m.button('Back home', url_for('public.home')) }}
+</section>
+{% endblock %}

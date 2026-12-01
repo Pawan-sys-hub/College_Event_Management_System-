@@ -81,8 +81,7 @@ def participants(event_id):
         db.select(Registration).filter_by(event_id=event.id, status="registered")
         .order_by(Registration.created_at)).all()
     people = [{"name": r.user.name, "roll_no": r.user.roll_no or "–", "department": r.user.department or "–",
-               "code": r.qr_token[:12].upper(), "checked_in": r.attended,
-               "time": r.checked_in_at.strftime("%I:%M %p").lstrip("0") if r.checked_in_at else None}
+               "code": r.code, "checked_in": r.attended, "time": r.checked_in_time}
               for r in regs]
     checked = sum(p["checked_in"] for p in people)
     return render_template("organizer/participants.html", event=event, people=people,
@@ -103,25 +102,17 @@ def scan():
     chosen = request.args.get("event", type=int)
     event = next((e for e in my_events if e.id == chosen), my_events[0])
 
-    # TEMPORARY until the check-in API step: scan.js checks codes against this list in the browser
+    # Codes for the "Try a demo code" buttons (useful in a demo without a camera / printed ticket)
     regs = [r for r in event.registrations if r.status == "registered"]
-    tickets = {r.qr_token[:12].upper(): {"name": r.user.name, "roll_no": r.user.roll_no or "–",
-                                         "checked_in": r.attended,
-                                         "time": r.checked_in_at.strftime("%I:%M %p").lstrip("0")
-                                         if r.checked_in_at else None} for r in regs}
-    other = {}
-    for e in my_events:
-        if e.id != event.id:
-            other.update({r.qr_token[:12].upper(): e.title for r in e.registrations})
-
-    new = next((c for c, t in tickets.items() if not t["checked_in"]), None)
-    done = next((c for c, t in tickets.items() if t["checked_in"]), None)
-    wrong = next(iter(other), None)
+    new = next((r.code for r in regs if not r.attended), None)
+    done = next((r.code for r in regs if r.attended), None)
+    other = next((r.code for e in my_events if e.id != event.id
+                  for r in e.registrations if r.status == "registered"), None)
     demo = [(label, code) for label, code in
-            [("New", new), ("Already in", done), ("Wrong event", wrong)] if code]
+            [("New", new), ("Already in", done), ("Wrong event", other)] if code]
 
-    checked = sum(t["checked_in"] for t in tickets.values())
+    checked = sum(r.attended for r in regs)
     return render_template("organizer/scan.html", event=event, my_events=my_events,
-                           scan_data={"tickets": tickets, "other": other, "total": len(tickets)},
-                           checked=checked, percent=attendance_percentage(checked, len(tickets)),
+                           total=len(regs), checked=checked,
+                           percent=attendance_percentage(checked, len(regs)),
                            demo_codes=demo)

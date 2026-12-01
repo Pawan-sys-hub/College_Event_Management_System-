@@ -1,4 +1,4 @@
-{# One ticket. Data from student_ticket() in app.py: t (ticket + t.event) #}
+{# One ticket. Data from student.ticket(): t (Registration), qr_file (QR image name, None if not registered) #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -35,25 +35,43 @@
 
   <!-- QR card -->
   <section class="qr-card" aria-label="Ticket QR code">
-    <img class="qr-card__img" src="{{ url_for('static', filename='img/qr-placeholder.svg') }}"
-         alt="QR code for ticket {{ t.code }}" width="220" height="220">
+    {% if qr_file %}
+      <img class="qr-card__img" src="{{ url_for('static', filename='qr/' ~ qr_file) }}"
+           alt="QR code for ticket {{ t.code }}" width="220" height="220">
+    {% else %}
+      <div class="qr-card__none" aria-hidden="true"><i class="bi bi-hourglass-split"></i></div>
+    {% endif %}
 
     <span class="label">Registration code</span>
     <span class="qr-card__code">{{ t.code }}</span>
 
-    <span class="dot-status dot-status--{{ t.status }}">
+    <span class="dot-status dot-status--{{ t.ticket_status }}">
       <span class="dot-status__dot" aria-hidden="true"></span>
-      {{ t.status_label }}{% if t.checked_in_at %} · {{ t.checked_in_at }}{% endif %}
+      {{ t.status_label }}{% if t.checked_in_time %} · {{ t.checked_in_time }}{% endif %}
+      {%- if t.waitlist_position %} · #{{ t.waitlist_position }} in line{% endif %}
     </span>
 
     <p class="label text-center mb-0">
-      {% if t.status == 'upcoming' %}Show this QR at the entrance.
-      {% elif t.status == 'checked_in' %}You're checked in. Enjoy the event!
+      {% if t.ticket_status == 'upcoming' %}Show this QR at the entrance.
+      {% elif t.ticket_status == 'checked_in' %}You're checked in. Enjoy the event!
+      {% elif t.ticket_status == 'waitlisted' %}You'll get a QR ticket automatically when a seat frees up.
+      {% elif t.ticket_status == 'cancelled' %}This registration was cancelled.
       {% else %}This event is over. You did not check in.{% endif %}
     </p>
 
     <div class="w-100 no-print">
-      {{ m.button('Save as PDF', icon='file-earmark-arrow-down', block=True, attrs='data-print') }}
+      {% if qr_file %}
+        {{ m.button('Save as PDF', icon='file-earmark-arrow-down', block=True, attrs='data-print') }}
+      {% endif %}
+      {% if t.ticket_status in ('upcoming', 'waitlisted') %}
+        <form method="post" action="{{ url_for('student.cancel', ticket_id=t.id) }}" class="mt-2"
+              data-confirm="Cancel your registration for “{{ t.event.title }}”?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn-ghost w-100 justify-content-center" type="submit">
+            {{ 'Leave the waitlist' if t.ticket_status == 'waitlisted' else 'Cancel registration' }}
+          </button>
+        </form>
+      {% endif %}
     </div>
   </section>
 

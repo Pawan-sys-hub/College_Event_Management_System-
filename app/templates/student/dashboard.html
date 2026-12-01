@@ -1,6 +1,6 @@
-{# Student dashboard. Data from dashboard() in app.py:
+{# Student dashboard. Data from student.dashboard() (all from the database):
    next_ticket, recommendations, upcoming, attended, attendance_percent,
-   registered_total, activity (chart data) #}
+   registered_total. The chart loads its data from /api/student/activity (dashboard.js). #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -56,11 +56,11 @@
   <section aria-labelledby="foryou-title">
     <h2 id="foryou-title" class="sub-title">For you</h2>
     <div class="foryou">
-      {% for e in recommendations %}
+      {% for e, match in recommendations %}  {# (event, % match) from recommend_events() #}
         <article class="foryou-tile">
           <div class="d-flex align-items-center gap-2">
             {{ m.icon_tile(e.icon, 'sm') }}
-            <span class="match"><strong>{{ e.match }}%</strong> match</span>
+            <span class="match"><strong>{{ match }}%</strong> match</span>
           </div>
           <h3 class="foryou-tile__title">
             <a class="stretched-link" href="{{ url_for('public.event_detail', event_id=e.id) }}">{{ e.title }}</a>
@@ -122,7 +122,7 @@
   <span class="label">Events attended</span>
   <div class="d-flex align-items-baseline gap-2 mb-3">
     <span class="big-num">{{ attended }}</span>
-    <span class="label">this semester</span>
+    <span class="label">so far</span>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Chart period">
@@ -137,7 +137,8 @@
 
   <div class="chart-card" id="chart-card" role="tabpanel" aria-labelledby="tab-semester">
     <p class="chart-card__title">Events attended per <span id="chart-unit">month</span></p>
-    <div class="chart-box"><canvas id="activity-chart" role="img"></canvas></div>
+    <div class="chart-box"><canvas id="activity-chart" role="img" aria-label="Loading chart"
+         data-src="{{ url_for('api.student_activity_data') }}"></canvas></div>
   </div>
 
   <div class="ring-card">
@@ -149,7 +150,6 @@
   </div>
 </aside>
 
-<script type="application/json" id="activity-data">{{ activity|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}

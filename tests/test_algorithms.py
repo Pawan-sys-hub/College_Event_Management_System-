@@ -105,3 +105,38 @@ def test_cancelled_beats_everything():
 ])
 def test_attendance_percentage(attended, registered, expected):
     assert attendance_percentage(attended, registered) == expected
+
+
+# ----- B6: small vectors you can check by hand (also used in the report) -----
+from app.services.algorithms import event_vector, user_vector   # noqa: E402
+
+CATS = ["Technology", "Sports", "Workshop"]
+
+
+def test_user_vector_by_hand():
+    # interests Technology + Workshop, attended 2 Sports events  ->  [1, 2, 1]
+    assert user_vector(["Technology", "Workshop"], ["Sports", "Sports"], CATS) == [1, 2, 1]
+
+
+def test_event_vector_by_hand():
+    # Workshop event for BCA, user in BCA  ->  [0, 0, 1] + department 1
+    assert event_vector("Workshop", "BCA", "BCA", CATS) == [0, 0, 1, 1]
+    assert event_vector("Sports", "BBA", "BCA", CATS) == [0, 1, 0, 0]
+
+
+def test_cosine_by_hand_worked_example():
+    # user  u = [1, 0, 1, 1]   (Technology, Workshop interests + department position)
+    # event e = [1, 0, 0, 1]   (Technology event for the user's department)
+    # dot = 1*1 + 0*0 + 1*0 + 1*1 = 2
+    # |u| = sqrt(1+0+1+1) = sqrt(3) = 1.732,  |e| = sqrt(1+0+0+1) = sqrt(2) = 1.414
+    # cos = 2 / (1.732 * 1.414) = 2 / 2.449 = 0.816  ->  82 %
+    assert cosine_similarity([1, 0, 1, 1], [1, 0, 0, 1]) == pytest.approx(0.8165, abs=1e-4)
+
+
+def test_recommend_by_hand_percentages():
+    user = Obj(interest_list=["Technology", "Workshop"], department="BCA")
+    tech_bca = Obj(category_name="Technology", department="BCA")      # 82 %  (worked example above)
+    sports_bca = Obj(category_name="Sports", department="BCA")        # u.e = 1 -> 1/(1.732*1.414) = 41 %
+    sports_bba = Obj(category_name="Sports", department="BBA")        # nothing in common -> 0, left out
+    result = recommend_events(user, [sports_bba, sports_bca, tech_bca], CATS, how_many=5)
+    assert [(e, p) for e, p in result] == [(tech_bca, 82), (sports_bca, 41)]

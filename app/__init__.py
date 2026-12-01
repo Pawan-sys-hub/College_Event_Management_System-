@@ -30,12 +30,14 @@ def create_app(config_class=Config):
     from app.blueprints.student import bp as student_bp
     from app.blueprints.organizer import bp as organizer_bp
     from app.blueprints.admin import bp as admin_bp
+    from app.blueprints.api import bp as api_bp
 
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(student_bp)
     app.register_blueprint(organizer_bp)     # URLs start with /organizer
     app.register_blueprint(admin_bp)         # URLs start with /admin
+    app.register_blueprint(api_bp)           # URLs start with /api (JSON for JavaScript)
 
     # ----- 4. helpers, errors, commands -----
     from app.template_helpers import register_template_helpers
@@ -48,6 +50,11 @@ def create_app(config_class=Config):
     @app.errorhandler(404)
     def not_found(error):
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(500)
+    def server_error(error):
+        db.session.rollback()      # undo any half-finished database changes of the failed request
+        return render_template("errors/500.html"), 500
 
     @app.errorhandler(413)
     def too_large(error):

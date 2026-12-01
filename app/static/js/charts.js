@@ -1,10 +1,34 @@
 /* charts.js — shared Chart.js setup, so every chart in CEMS looks the same.
    Colours are read from the CSS variables in cems.css (no hex codes here).
 
-   Pages:
-     admin dashboard -> #trend-chart  (line: registrations per month)
-     admin reports   -> #report-chart (bar: attendance % per event)
-   The student dashboard uses lineChart() from dashboard.js. */
+   Each chart's <canvas> has data-src = a JSON endpoint in the api blueprint.
+   loadJSON() fetches it, then the chart is drawn with the real numbers:
+     admin dashboard -> #trend-chart  (line: registrations per month, /api/admin/trend)
+     admin reports   -> #report-chart (bar: attendance % per event,   /api/admin/attendance)
+   The student dashboard uses lineChart() + loadJSON() from dashboard.js. */
+
+/* GET the JSON at canvas.dataset.src. If it fails, say so in the chart's place. */
+function loadJSON(canvas) {
+  return fetch(canvas.dataset.src, { headers: { Accept: "application/json" } })
+    .then(function (response) {
+      if (!response.ok) throw new Error(response.status);
+      return response.json();
+    })
+    .catch(function (err) {
+      canvas.setAttribute("aria-label", "Chart could not be loaded");
+      var note = document.createElement("p");
+      note.className = "label";
+      note.textContent = "Chart could not be loaded. Refresh the page to try again.";
+      canvas.parentElement.replaceWith(note);
+      throw err;
+    });
+}
+
+/* "Aug 2, Sep 5, ..." for screen readers */
+function describeChart(canvas, title, data, unit) {
+  canvas.setAttribute("aria-label", title + ": " +
+    data.labels.map(function (l, i) { return l + " " + data.values[i] + (unit || ""); }).join(", "));
+}
 
 function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -86,13 +110,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var trend = document.getElementById("trend-chart");
   if (trend) {
-    var t = JSON.parse(document.getElementById("trend-data").textContent);
-    lineChart(trend, t.labels, t.values, function (c) { return c.parsed.y + " registrations"; });
+    loadJSON(trend).then(function (t) {
+      describeChart(trend, "Registrations per month", t);
+      lineChart(trend, t.labels, t.values, function (c) { return c.parsed.y + " registrations"; });
+    }).catch(function () {});
   }
 
   var report = document.getElementById("report-chart");
   if (report) {
-    var r = JSON.parse(document.getElementById("report-data").textContent);
-    barChart(report, r.labels, r.values, function (c) { return c.parsed.y + "% attended"; });
+    loadJSON(report).then(function (r) {
+      describeChart(report, "Attendance per event", r, " percent");
+      barChart(report, r.labels, r.values, function (c) { return c.parsed.y + "% attended"; });
+    }).catch(function () {});
   }
 });

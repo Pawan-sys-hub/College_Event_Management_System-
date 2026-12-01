@@ -28,6 +28,7 @@ class TestConfig(Config):
 @pytest.fixture
 def app(tmp_path):
     TestConfig.BANNER_FOLDER = str(tmp_path / "banners")
+    TestConfig.QR_FOLDER = str(tmp_path / "qr")
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
@@ -87,3 +88,15 @@ def login(client, email, password=PASSWORD, remember=False):
 
 def event_by_title(title):
     return db.session.scalar(db.select(Event).filter_by(title=title))
+
+
+def user_by_email(email):
+    return db.session.scalar(db.select(User).filter_by(email=email))
+
+
+def make_student(n, department="BCA", interests=""):
+    """Extra students for waitlist tests: student1@test.np, student2@test.np, ..."""
+    user = make_user(f"Student {n}", f"student{n}@test.np", "student", department=department,
+                     semester="2nd", roll_no=str(n), interests=interests)
+    db.session.commit()
+    return user

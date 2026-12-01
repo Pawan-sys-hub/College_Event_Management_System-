@@ -1,4 +1,4 @@
-{# Organizer: participants of one event.
+{# Organizer: participants of one event. The list updates itself every 10 s (see script).
    Data from organizer_participants() in app.py: event, people, checked, percent #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
@@ -9,7 +9,7 @@
 <a class="link-back" href="{{ url_for('organizer.events') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>My events</a>
 
 <!-- Header: event + attendance ring -->
-<section class="card-hi part-head">
+<section class="card-hi part-head" id="part-head" data-api="{{ url_for('api.attendance', event_id=event.id) }}">
   <div class="flex-grow-1">
     <span class="label-card">Participants</span>
     <h1 class="card-hi__title">{{ event.title }}</h1>
@@ -19,9 +19,9 @@
     </ul>
   </div>
   <div class="d-flex align-items-center gap-3">
-    {{ m.ring(percent, percent ~ '%', 'present', aria=percent ~ ' percent checked in') }}
+    <span id="part-ring">{{ m.ring(percent, percent ~ '%', 'present', aria=percent ~ ' percent checked in') }}</span>
     <div>
-      <div class="big-num">{{ checked }}</div>
+      <div class="big-num" id="part-checked" aria-live="polite">{{ checked }}</div>
       <div class="label-card">checked in of {{ people|length }}</div>
     </div>
   </div>
@@ -40,7 +40,7 @@
     </thead>
     <tbody id="part-rows">
       {% for p in people %}
-        <tr>
+        <tr data-code="{{ p.code }}">
           <td>
             <span class="person">
               <span class="avatar avatar--sm" aria-hidden="true">{{ p.name.split()|map('first')|join }}</span>
@@ -49,7 +49,7 @@
           </td>
           <td data-label="Roll no.">{{ p.roll_no }} <span class="label">· {{ p.department }}</span></td>
           <td data-label="Registration ID"><span class="code">{{ p.code }}</span></td>
-          <td data-label="Status">
+          <td data-label="Status" class="js-status">
             {% if p.checked_in %}
               <span class="status status--checked_in">Checked in · {{ p.time }}</span>
             {% else %}
@@ -77,5 +77,31 @@
     });
     document.getElementById("part-empty").classList.toggle("d-none", shown > 0);
   });
+
+  // Live attendance: every 10 seconds ask the server who has checked in
+  // (GET /api/events/<id>/attendance) and update the ring and the Status column.
+  var head = document.getElementById("part-head");
+  function refresh() {
+    fetch(head.dataset.api)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.result === "error") return;
+        document.getElementById("part-checked").textContent = data.checked_in;
+        var ring = document.querySelector("#part-ring .ring");
+        ring.style.setProperty("--p", data.percent);
+        ring.setAttribute("aria-label", data.percent + " percent checked in");
+        ring.querySelector(".ring__value").textContent = data.percent + "%";
+        document.querySelectorAll("#part-rows tr").forEach(function (row) {
+          var time = data.checked[row.dataset.code];
+          if (time && !row.dataset.in) {
+            row.dataset.in = "yes";
+            row.querySelector(".js-status").innerHTML =
+              '<span class="status status--checked_in">Checked in · ' + time + "</span>";
+          }
+        });
+      })
+      .catch(function () {});              // offline for a moment: try again next time
+  }
+  setInterval(refresh, 10000);
 </script>
 {% endblock %}

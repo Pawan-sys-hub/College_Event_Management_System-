@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Home{% endblock %} – CEMS</title>
   <meta name="theme-color" content="#E3F3FD">
+  <meta name="csrf-token" content="{{ csrf_token() }}">  {# read by scan.js for the X-CSRFToken header #}
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 
   <!-- Google Font: Outfit -->

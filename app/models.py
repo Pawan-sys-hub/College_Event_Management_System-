@@ -215,6 +215,44 @@ class Registration(db.Model):
     certificate = db.relationship("Certificate", back_populates="registration", uselist=False,
                                   cascade="all, delete-orphan")
 
+    # ----- helpers used by the templates -----
+    @property
+    def code(self):
+        """Short registration ID printed on the ticket, typed by hand if the QR can't be scanned.
+        The QR itself holds the long secret qr_token."""
+        return f"CEMS-{self.id:05d}"
+
+    @property
+    def ticket_status(self):
+        """What the student sees on the ticket:
+        waitlisted / cancelled / checked_in / missed (event over, never scanned) / upcoming."""
+        if self.status in ("waitlisted", "cancelled"):
+            return self.status
+        if self.attended:
+            return "checked_in"
+        if self.event.time_status == "completed":
+            return "missed"
+        return "upcoming"
+
+    @property
+    def status_label(self):
+        return {"upcoming": "Upcoming", "checked_in": "Checked in", "missed": "Missed",
+                "waitlisted": "Waitlisted", "cancelled": "Cancelled"}[self.ticket_status]
+
+    @property
+    def waitlist_position(self):
+        """1 = next to get a seat. None if not on the waitlist.
+        Counts waitlisted registrations of the same event that joined earlier (FIFO)."""
+        if self.status != "waitlisted":
+            return None
+        return 1 + sum(1 for r in self.event.registrations
+                       if r.status == "waitlisted" and r.created_at < self.created_at)
+
+    @property
+    def checked_in_time(self):
+        """'10:04 AM', or None"""
+        return self.checked_in_at.strftime("%I:%M %p").lstrip("0") if self.checked_in_at else None
+
 
 # ---------------------------------------------------------------------------
 # certificates

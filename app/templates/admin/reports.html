@@ -1,5 +1,5 @@
 {# Admin: attendance & reports. Data from admin_reports() in app.py:
-   rows [{event, registered, attended, percent}], chart {labels, values}, totals #}
+   rows [{event, registered, attended, percent}], totals. The chart loads /api/admin/attendance. #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -7,6 +7,9 @@
 
 {% block content %}
 {% call m.page_head('Attendance & reports', 'Events that have taken place or are happening now.') %}
+  <a class="btn-ghost btn-ghost--sm" href="{{ url_for('admin.reports_csv') }}" download>
+    <i class="bi bi-filetype-csv" aria-hidden="true"></i>Export CSV
+  </a>
   <button class="btn-ghost btn-ghost--sm" type="button" data-print>
     <i class="bi bi-printer" aria-hidden="true"></i>Print report
   </button>
@@ -27,11 +30,12 @@
 <section class="chart-card chart-card--soft mt-4" aria-labelledby="bar-title">
   <h2 class="chart-card__title" id="bar-title">Attendance % per event</h2>
   <div class="chart-box chart-box--tall">
-    <canvas id="report-chart" role="img"
-      aria-label="Attendance per event: {% for r in rows %}{{ r.event.title }} {{ r.percent }} percent{{ ', ' if not loop.last }}{% endfor %}"></canvas>
+    <canvas id="report-chart" role="img" aria-label="Loading chart"
+            data-src="{{ url_for('api.admin_attendance') }}"></canvas>
   </div>
 </section>
 
+{% if not rows %}<p class="label mt-4">No events have taken place yet.</p>{% endif %}
 <section class="mt-4" aria-labelledby="table-title">
   <h2 class="sub-title" id="table-title">By event</h2>
   <div class="table-wrap">
@@ -71,7 +75,6 @@
   </div>
 </section>
 
-<script type="application/json" id="report-data">{{ chart|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}

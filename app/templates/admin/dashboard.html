@@ -1,5 +1,5 @@
 {# Admin dashboard. Data from admin_dashboard() in app.py:
-   stats, events, avg_attendance, trend (chart), waitlist, admin_status #}
+   stats, events, waitlist (Registration rows). The chart loads /api/admin/trend (charts.js). #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
 
@@ -47,7 +47,7 @@
         </div>
         <span class="list-row__cell"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ e.date|nice_date }}</span>
         <span class="list-row__cell"><i class="bi bi-people" aria-hidden="true"></i>{{ e.registered }}/{{ e.capacity }}</span>
-        {{ m.status_pill(admin_status[e.status]) }}
+        {{ m.status_pill(e.admin_status) }}
       </li>
     {% endfor %}
   </ul>
@@ -60,14 +60,14 @@
 <aside class="side-panel" aria-label="Attendance and waitlist">
   <span class="label">Average attendance</span>
   <div class="d-flex align-items-baseline gap-2 mb-3">
-    <span class="big-num">{{ avg_attendance }}%</span>
+    <span class="big-num">{{ stats.avg_attendance }}%</span>
     <span class="label">of registered students came</span>
   </div>
 
   <div class="chart-card">
     <p class="chart-card__title">Registrations per month</p>
-    <div class="chart-box"><canvas id="trend-chart" role="img"
-      aria-label="Registrations per month: {% for l in trend.labels %}{{ l }} {{ trend['values'][loop.index0] }}{{ ', ' if not loop.last }}{% endfor %}"></canvas></div>
+    <div class="chart-box"><canvas id="trend-chart" role="img" aria-label="Loading chart"
+         data-src="{{ url_for('api.admin_trend') }}"></canvas></div>
   </div>
 
   <section class="queue-card" aria-labelledby="queue-title">
@@ -75,22 +75,22 @@
       <h2 id="queue-title" class="sub-title mb-0">Waitlist queue</h2>
       <span class="pill pill--soft ms-auto">{{ waitlist|length }}</span>
     </div>
+    {% if not waitlist %}<p class="label mb-0">Nobody is waiting.</p>{% endif %}
     <ol class="queue">
       {% for w in waitlist %}
         <li class="queue__item">
           <span class="queue__pos" aria-label="Position {{ loop.index }}">{{ loop.index }}</span>
           <div class="min-w-0">
-            <div class="fw-semibold text-truncate">{{ w.name }}</div>
+            <div class="fw-semibold text-truncate">{{ w.user.name }}</div>
             <div class="label text-truncate">{{ w.event.title }}</div>
           </div>
-          <span class="label ms-auto text-nowrap">{{ w.joined.strftime('%d %b') }}</span>
+          <span class="label ms-auto text-nowrap">{{ w.created_at.strftime('%d %b') }}</span>
         </li>
       {% endfor %}
     </ol>
   </section>
 </aside>
 
-<script type="application/json" id="trend-data">{{ trend|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}

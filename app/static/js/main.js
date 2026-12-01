@@ -33,6 +33,13 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // <form data-confirm="Are you sure?">: ask before sending (e.g. cancel a registration)
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+
   // <select data-autosubmit>: changing it sends its form (filters on Manage events)
   document.querySelectorAll("select[data-autosubmit]").forEach(function (sel) {
     sel.addEventListener("change", function () { sel.form.submit(); });
