@@ -1,0 +1,14 @@
+{# Shown by the 404 error handler in app.py #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Not found{% endblock %}
+
+{% block content %}
+<section class="panel soon">
+  {{ m.icon_tile('compass', 'lg') }}
+  <div class="display-num">404</div>
+  <p class="label">This page doesn't exist.</p>
+  {{ m.button('Back home', url_for('home')) }}
+</section>
+{% endblock %}

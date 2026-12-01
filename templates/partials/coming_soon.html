@@ -1,0 +1,14 @@
+{# TEMPORARY placeholder for pages built in later steps.
+   "layout" is passed from app.py, so it works in both the public and the app layout. #}
+{% extends layout %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="soon {{ 'panel' if layout == 'layouts/public.html' }}">
+  {{ m.icon_tile('hourglass-split', 'lg') }}
+  <h1 class="page-title">{{ page_title }}</h1>
+  <p class="label mb-0">Coming in a later step</p>
+</section>
+{% endblock %}

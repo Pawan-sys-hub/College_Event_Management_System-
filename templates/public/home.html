@@ -1,0 +1,109 @@
+{# Home page (public). Data comes from home() in app.py:
+   upcoming, next_event, stats, categories, steps #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ============ 1. Hero: headline + search + stats | next event card ============ -->
+<section class="hero">
+  <div class="panel hero__main">
+    <span class="pill pill--soft"><i class="bi bi-mortarboard" aria-hidden="true"></i>College events</span>
+    <h1 class="display-title">Every college event,<br><span class="accent">one place.</span></h1>
+    <p class="lead-muted">Register, get a QR ticket, check in, download your certificate.</p>
+
+    <form class="hero__search" action="{{ url_for('events') }}" method="get" role="search">
+      <label class="search-pill search-pill--soft">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="visually-hidden">Search events</span>
+        <input type="search" name="q" placeholder="Search events">
+      </label>
+      {{ m.button('Browse', type='submit') }}
+    </form>
+
+    <div class="stat-row">
+      {{ m.stat_tile('calendar-event', stats.events, 'Events') }}
+      {{ m.stat_tile('people', stats.registrations, 'Registrations') }}
+      {{ m.stat_tile('award', stats.certificates, 'Certificates') }}
+    </div>
+  </div>
+
+  <!-- Highlight "stacked" card for the next event -->
+  <aside class="hero__side" aria-label="Next event">
+    <div class="stacked">
+      <div class="stacked__peek" aria-hidden="true"></div>
+      <article class="card-hi">
+        <div class="d-flex align-items-center mb-3">
+          <span class="label-card">Next event</span>
+          <span class="pill pill--white ms-auto">{{ next_event.category }}</span>
+        </div>
+
+        <div class="d-flex gap-3 align-items-start">
+          <div class="date-chip">
+            <span class="date-chip__day">{{ next_event.date|day }}</span>
+            <span class="date-chip__month">{{ next_event.date|month }}</span>
+          </div>
+          <div>
+            <h2 class="card-hi__title">{{ next_event.title }}</h2>
+            <ul class="meta meta--card">
+              <li><i class="bi bi-clock" aria-hidden="true"></i>{{ next_event.time }}</li>
+              <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ next_event.venue }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 my-4">
+          {{ m.ring(next_event.percent, next_event.seats_left, 'left',
+                    aria=next_event.seats_left ~ ' of ' ~ next_event.capacity ~ ' seats left') }}
+          <div>
+            <div class="big-num">{{ next_event.registered }}</div>
+            <div class="label-card">registered of {{ next_event.capacity }}</div>
+          </div>
+        </div>
+
+        {{ m.button('Register', url_for('event_detail', event_id=next_event.id), block=True) }}
+      </article>
+    </div>
+  </aside>
+</section>
+
+<!-- ============ 2. Upcoming events ============ -->
+<section class="panel mt-4" aria-labelledby="upcoming-title">
+  <div class="section-head">
+    <h2 id="upcoming-title" class="page-title">Upcoming</h2>
+    <a class="link-more" href="{{ url_for('events') }}">All events <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+
+  <nav class="chip-row" aria-label="Categories">
+    <a class="pill is-selected" href="{{ url_for('events') }}" aria-current="true">All</a>
+    {% for c in categories %}
+      <a class="pill" href="{{ url_for('events', category=c.name) }}">
+        <i class="bi bi-{{ c.icon }}" aria-hidden="true"></i>{{ c.name }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div class="event-grid">
+    {% for e in upcoming %}
+      {{ m.event_card(e) }}
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ 3. How it works ============ -->
+<section class="panel mt-4" aria-labelledby="how-title">
+  <h2 id="how-title" class="page-title mb-3">How it works</h2>
+  <ol class="steps">
+    {% for s in steps %}
+      <li class="step">
+        {{ m.icon_tile(s.icon, 'lg') }}
+        <span class="step__label">{{ s.label }}</span>
+        <span class="step__num" aria-hidden="true">{{ loop.index }}</span>
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{% endblock %}

@@ -1,0 +1,99 @@
+{# =====================================================================
+   macros.html — reusable UI pieces. Import in a page with:
+       {% import "partials/macros.html" as m %}
+   then call e.g.  {{ m.button('Register', url_for('register')) }}
+   ===================================================================== #}
+
+
+{# Square sky-blue tile with a white icon. size: '' (48px), 'sm' (44px) or 'lg' (52px) #}
+{% macro icon_tile(icon, size='') -%}
+<span class="tile{% if size %} tile--{{ size }}{% endif %}" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+{%- endmacro %}
+
+
+{# Orange action button with a white arrow box on the right.
+   Gives an <a> when href is set, otherwise a <button> (e.g. type='submit'). #}
+{% macro button(label, href=None, icon='arrow-right', type='button', size='', block=False) -%}
+{% set cls = 'btn-cems' ~ (' btn-cems--' ~ size if size else '') ~ (' btn-cems--block' if block else '') %}
+{% if href %}<a class="{{ cls }}" href="{{ href }}">{% else %}<button class="{{ cls }}" type="{{ type }}">{% endif %}
+  <span>{{ label }}</span>
+  <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-{{ icon }}"></i></span>
+{% if href %}</a>{% else %}</button>{% endif %}
+{%- endmacro %}
+
+
+{# Stat tile: icon + big number + small label #}
+{% macro stat_tile(icon, value, label) -%}
+<div class="stat">
+  {{ icon_tile(icon) }}
+  <div>
+    <div class="stat__num">{{ value }}</div>
+    <div class="label">{{ label }}</div>
+  </div>
+</div>
+{%- endmacro %}
+
+
+{# Progress ring drawn with CSS conic-gradient.
+   percent = how much of the ring is blue (0-100), text = what is written in the middle. #}
+{% macro ring(percent, text, label='', size='', aria='') -%}
+<div class="ring{% if size %} ring--{{ size }}{% endif %}" style="--p: {{ percent }}"
+     role="img" aria-label="{{ aria or (percent ~ ' percent') }}">
+  <span class="ring__value">{{ text }}</span>
+  {% if label %}<span class="ring__label">{{ label }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+
+{# Event card used in grids (home page, events page). The whole card is clickable. #}
+{% macro event_card(e) -%}
+<article class="event-card">
+  <div class="event-card__top">
+    {{ icon_tile(e.icon) }}
+    <span class="pill pill--white">{{ e.category }}</span>
+    {% if e.is_full %}<span class="badge-full ms-auto">Full</span>{% endif %}
+  </div>
+
+  <h3 class="event-card__title">
+    <a class="stretched-link" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.title }}</a>
+  </h3>
+
+  <ul class="meta">
+    <li><i class="bi bi-calendar3" aria-hidden="true"></i>{{ e.date|nice_date }}</li>
+    <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ e.venue }}</li>
+  </ul>
+
+  <div class="event-card__foot">
+    {{ ring(e.percent, e.seats_left, size='sm', aria=e.seats_left ~ ' of ' ~ e.capacity ~ ' seats left') }}
+    <span class="label">seats left</span>
+    <span class="btn-round ms-auto" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+  </div>
+</article>
+{%- endmacro %}
+
+
+{# List row: icon tile, name, date, venue, seats, and a ⋮ menu.
+   Used inside <ul class="list-rows"> on admin/organizer pages. #}
+{% macro list_row(e) -%}
+<li class="list-row">
+  {{ icon_tile(e.icon, 'sm') }}
+  <div class="list-row__main">
+    <a class="list-row__name" href="{{ url_for('event_detail', event_id=e.id) }}">{{ e.title }}</a>
+    <span class="label">{{ e.category }}</span>
+  </div>
+  <span class="list-row__cell"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ e.date|nice_date }}</span>
+  <span class="list-row__cell"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ e.venue }}</span>
+  <span class="list-row__cell"><i class="bi bi-people" aria-hidden="true"></i>{{ e.registered }}/{{ e.capacity }}</span>
+  <div class="dropdown">
+    <button class="kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="More actions for {{ e.title }}">
+      <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end cems-menu">
+      <li><a class="dropdown-item" href="{{ url_for('event_detail', event_id=e.id) }}"><i class="bi bi-eye" aria-hidden="true"></i>View</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('organizer_participants', event_id=e.id) }}"><i class="bi bi-people" aria-hidden="true"></i>Participants</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('admin_event_form') }}"><i class="bi bi-pencil" aria-hidden="true"></i>Edit</a></li>
+    </ul>
+  </div>
+</li>
+{%- endmacro %}

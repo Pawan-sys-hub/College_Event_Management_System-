@@ -1,0 +1,42 @@
+{# Layout for logged-out pages: top navbar + content + footer, inside the soft frame. #}
+{% extends "base.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block layout %}
+<div class="frame">
+  <div class="shell">
+
+    <!-- Top navbar -->
+    <header class="public-nav">
+      {% include "partials/_logo.html" %}
+
+      <nav class="public-nav__links" aria-label="Main">
+        <a href="{{ url_for('home') }}"
+           class="{{ 'is-active' if request.endpoint == 'home' }}"
+           {% if request.endpoint == 'home' %}aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('events') }}"
+           class="{{ 'is-active' if request.endpoint in ('events', 'event_detail') }}"
+           {% if request.endpoint == 'events' %}aria-current="page"{% endif %}>Events</a>
+      </nav>
+
+      <div class="public-nav__actions">
+        <a class="btn-ghost" href="{{ url_for('login') }}">Log in</a>
+        {{ m.button('Register', url_for('register'), size='sm') }}
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main id="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="public-foot">
+      {% include "partials/_logo.html" %}
+      <span class="label">College Event Management System</span>
+      <span class="label ms-md-auto">BCA Project II · Tribhuvan University</span>
+    </footer>
+
+  </div>
+</div>
+{% endblock %}

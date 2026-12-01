@@ -1,0 +1,151 @@
+{# Style guide: every design-system piece on one page, so the look can be checked.
+   Data comes from style_guide() in app.py: colors, icons, events, tickets #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Style guide{% endblock %}
+
+{% block content %}
+<h1 class="page-title mb-1">Style guide</h1>
+<p class="label mb-4">The CEMS design system in one place. Every value comes from <code>cems.css</code>.</p>
+
+<!-- ============ 1. Colors ============ -->
+<section class="sg-section" aria-labelledby="sg-colors">
+  <h2 id="sg-colors" class="sg-title">Colors</h2>
+  <div class="sg-swatches">
+    {% for name, hex, use in colors %}
+      <div class="sg-swatch">
+        <span class="sg-swatch__chip" style="background: var({{ name }})"></span>
+        <code class="sg-swatch__name">{{ name }}</code>
+        <span class="sg-swatch__hex">{{ hex }}</span>
+        <span class="label">{{ use }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ 2. Typography ============ -->
+<section class="sg-section" aria-labelledby="sg-type">
+  <h2 id="sg-type" class="sg-title">Typography (Outfit)</h2>
+  <div class="display-title mt-0">Display title <span class="accent">accent</span></div>
+  <div class="page-title mb-2">Page title, 22px bold</div>
+  <div class="d-flex gap-4 align-items-end mb-2">
+    <span class="big-num">154</span>
+    <span class="stat__num">312</span>
+  </div>
+  <p class="lead-muted mb-1">Lead text: muted, 16px.</p>
+  <p class="label mb-0">Label: muted, 13.5px.</p>
+</section>
+
+<!-- ============ 3. Buttons ============ -->
+<section class="sg-section" aria-labelledby="sg-buttons">
+  <h2 id="sg-buttons" class="sg-title">Buttons</h2>
+  <div class="sg-row">
+    {{ m.button('Register', '#') }}
+    {{ m.button('Small', '#', size='sm') }}
+    {{ m.button('Download', '#', icon='download') }}
+    <a class="btn-ghost" href="#">Ghost button</a>
+    <span class="btn-round" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+    <button class="icon-btn sg-on-mist" type="button" aria-label="Notifications">
+      <i class="bi bi-bell" aria-hidden="true"></i><span class="icon-btn__dot" aria-hidden="true"></span>
+    </button>
+    <span class="avatar">SS</span>
+  </div>
+  <div class="mt-3" style="max-width: 360px">{{ m.button('Block button', '#', block=True) }}</div>
+</section>
+
+<!-- ============ 4. Pills & badges ============ -->
+<section class="sg-section" aria-labelledby="sg-pills">
+  <h2 id="sg-pills" class="sg-title">Pills &amp; badges</h2>
+  <div class="sg-row">
+    <span class="pill">Default</span>
+    <span class="pill"><i class="bi bi-cpu" aria-hidden="true"></i>With icon</span>
+    <span class="pill is-selected">Selected</span>
+    <span class="pill pill--soft">Soft</span>
+    <span class="pill pill--white sg-on-mist">White</span>
+    <span class="badge-full">Full</span>
+  </div>
+  <div class="sg-row mt-3">
+    {% for s in ['upcoming', 'ongoing', 'completed', 'full'] %}
+      <span class="status status--{{ s }}">{{ s|title }}</span>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ 5. Icon tiles ============ -->
+<section class="sg-section" aria-labelledby="sg-tiles">
+  <h2 id="sg-tiles" class="sg-title">Icon tiles</h2>
+  <div class="sg-row">
+    {{ m.icon_tile('calendar-event', 'sm') }}
+    {{ m.icon_tile('calendar-event') }}
+    {{ m.icon_tile('calendar-event', 'lg') }}
+    <span class="label">sm 44 · default 48 · lg 52</span>
+  </div>
+  <div class="sg-row mt-3">
+    {% for i in icons %}{{ m.icon_tile(i) }}{% endfor %}
+    <span class="label">category icons</span>
+  </div>
+</section>
+
+<!-- ============ 6. Rings ============ -->
+<section class="sg-section" aria-labelledby="sg-rings">
+  <h2 id="sg-rings" class="sg-title">Rings</h2>
+  <div class="sg-row">
+    {{ m.ring(25, '25%', 'filled') }}
+    {{ m.ring(77, 46, 'left') }}
+    {{ m.ring(100, 0, 'left') }}
+    {{ m.ring(60, 24, size='sm') }}
+    <div class="card-hi sg-row">
+      {{ m.ring(70, 30, 'left') }}
+      <span class="label-card">Ring on a sky-light card</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. Cards ============ -->
+<section class="sg-section" aria-labelledby="sg-cards">
+  <h2 id="sg-cards" class="sg-title">Cards</h2>
+  <div class="event-grid mb-4">
+    {{ m.event_card(events[0]) }}
+    {{ m.event_card(events[1]) }}
+    <div class="stacked">
+      <div class="stacked__peek" aria-hidden="true"></div>
+      <article class="card-hi">
+        <span class="label-card">Highlight card</span>
+        <div class="d-flex gap-3 align-items-center mt-3">
+          <div class="date-chip">
+            <span class="date-chip__day">{{ events[0].date|day }}</span>
+            <span class="date-chip__month">{{ events[0].date|month }}</span>
+          </div>
+          <h3 class="card-hi__title">{{ events[0].title }}</h3>
+        </div>
+      </article>
+    </div>
+  </div>
+  <div class="stat-row mt-0">
+    {{ m.stat_tile('calendar-event', events|length, 'Events') }}
+    {{ m.stat_tile('ticket-perforated', tickets|length, 'My tickets') }}
+    {{ m.stat_tile('award', 1, 'Certificates') }}
+  </div>
+</section>
+
+<!-- ============ 8. List rows ============ -->
+<section class="sg-section" aria-labelledby="sg-list">
+  <h2 id="sg-list" class="sg-title">List rows</h2>
+  <ul class="list-rows">
+    {% for e in events[:4] %}{{ m.list_row(e) }}{% endfor %}
+  </ul>
+</section>
+
+<!-- ============ 9. Inputs ============ -->
+<section class="sg-section mb-0" aria-labelledby="sg-inputs">
+  <h2 id="sg-inputs" class="sg-title">Inputs</h2>
+  <div class="sg-row">
+    <label class="search-pill search-pill--soft" style="width: 340px">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <span class="visually-hidden">Search (sample)</span>
+      <input type="search" placeholder="Search pill">
+    </label>
+  </div>
+</section>
+{% endblock %}
