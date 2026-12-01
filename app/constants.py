@@ -49,6 +49,8 @@ NAV = {
     "admin": [
         {"endpoint": "admin.dashboard", "icon": "grid-1x2", "label": "Dashboard"},
         {"endpoint": "admin.events", "icon": "collection", "label": "Manage events", "also": ["admin.event_form"]},
+        {"endpoint": "admin.organizers", "icon": "person-badge", "label": "Organizers",
+         "also": ["admin.organizer_new", "admin.organizer_edit", "admin.organizer_reset_password"]},
         {"endpoint": "admin.users", "icon": "people", "label": "Users"},
         {"endpoint": "admin.reports", "icon": "bar-chart-line", "label": "Attendance & reports"},
         {"endpoint": "auth.profile", "icon": "person", "label": "Profile"},

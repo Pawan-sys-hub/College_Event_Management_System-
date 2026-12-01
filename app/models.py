@@ -38,6 +38,21 @@ class User(UserMixin, db.Model):
     interests = db.Column(db.String(255), default="")   # "Technology,Workshop,Seminar"
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
+    # ----- account management (added in migration "organizer accounts") -----
+    # is_active: an admin can deactivate an account. This column replaces Flask-Login's
+    # UserMixin.is_active, so login_user() refuses inactive users automatically.
+    # server_default = the value MySQL gives to rows that already exist.
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    # True for accounts made by an admin: the user must choose their own password first
+    must_change_password = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Which admin created this account (NULL for self-registered students and the first admin)
+    created_by = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # Login lockout: wrong passwords in a row, and until when the account is locked
+    failed_logins = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    locked_until = db.Column(db.DateTime, nullable=True)
+
+    creator = db.relationship("User", remote_side=[id], foreign_keys=[created_by])
+
     # Events this user organizes, and this user's registrations
     organized_events = db.relationship("Event", back_populates="organizer")
     registrations = db.relationship("Registration", back_populates="user",

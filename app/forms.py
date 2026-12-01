@@ -102,3 +102,39 @@ class EventForm(FlaskForm):
             file.stream.seek(0)               # back to the start so it can be saved
             if size > BANNER_MAX_BYTES:
                 raise ValidationError("Image must be smaller than 2 MB.")
+
+
+# ---------------------------------------------------------------------------
+# Admin: organizer accounts
+# ---------------------------------------------------------------------------
+
+def strong_password(form, field):
+    """Validator: the password must pass the rules in services/passwords.py."""
+    from app.services.passwords import strength_message
+    message = strength_message(field.data or "")
+    if message:
+        raise ValidationError(message)
+
+
+class OrganizerForm(FlaskForm):
+    """Add or edit an organizer. `password` is only used when adding
+    (editing uses Reset password instead), so the route removes it for edits."""
+    name = StringField("Full name", validators=[
+        required("Full name"), Length(min=3, max=100, message="Full name must be at least 3 characters.")])
+    email = StringField("Email", validators=[required("Email"), EMAIL, Length(max=120)])
+    department = SelectField("Department", choices=[("", "None")] + [(d, d) for d in DEPARTMENTS])
+    password = PasswordField("Password", validators=[required("Password"), strong_password])
+
+    # set by the route when editing, so the unique-email check ignores this organizer's own email
+    editing_id = None
+
+    def validate_email(self, field):
+        email = field.data.strip().lower()
+        other = db.session.scalar(db.select(User).filter_by(email=email))
+        if other and other.id != self.editing_id:
+            raise ValidationError("An account with this email already exists.")
+
+
+class SetPasswordForm(FlaskForm):
+    """Admin resets an organizer's password (the organizer must change it at next login)."""
+    password = PasswordField("New password", validators=[required("New password"), strong_password])

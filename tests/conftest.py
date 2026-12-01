@@ -55,7 +55,7 @@ def make_sample_data():
     """2 categories, 1 admin, 2 organizers, 1 student, 12 future events + 1 finished one."""
     tech, sports = Category(name="Technology"), Category(name="Sports")
     db.session.add_all([tech, sports])
-    make_user("Ram Adhikari", "admin@test.np", "admin")
+    make_user("Pawan Pokharel", "admin@test.np", "admin")
     org1 = make_user("Prakash Gurung", "prakash@test.np", "organizer")
     org2 = make_user("Anjali Rai", "anjali@test.np", "organizer")
     make_user("Sita Sharma", "sita@test.np", "student", department="BCA", semester="6th",

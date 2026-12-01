@@ -8,8 +8,11 @@ Run AFTER the tables exist (flask --app run db upgrade):
     python seed.py            # only works on an empty database
     python seed.py --reset    # deletes ALL existing data first, then seeds again
 
-The test passwords below are for development only.
+No passwords are written in this file. They come from .env:
+    ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD   the admin account
+    SEED_DEMO_PASSWORD                         every demo organizer and student
 """
+import os
 import sys
 from datetime import datetime, timedelta
 
@@ -20,14 +23,7 @@ from app.extensions import db
 from app.models import Category, Certificate, Event, Registration, User
 from app.services.qr import new_token
 
-# ----- test accounts (development only) -----
-ADMIN_PASSWORD = "Admin@123"
-ORGANIZER_PASSWORD = "Organizer@123"
-STUDENT_PASSWORD = "Student@123"
-
 CATEGORIES = ["Technology", "Sports", "Workshop", "Culture", "Seminar", "Social"]
-
-ADMIN = {"name": "Ram Adhikari", "email": "admin@college.edu.np", "department": "Administration"}
 
 ORGANIZERS = [
     {"name": "Prakash Gurung", "email": "prakash@college.edu.np", "department": "BCA"},
@@ -90,6 +86,17 @@ REGISTRATIONS = {
 }
 
 
+def settings():
+    """Read the admin details and the demo password from the environment (.env).
+    Stops with a clear message if one is missing, so nothing is hard-coded here."""
+    needed = ["ADMIN_NAME", "ADMIN_EMAIL", "ADMIN_PASSWORD", "SEED_DEMO_PASSWORD"]
+    missing = [k for k in needed if not os.getenv(k)]
+    if missing:
+        sys.exit("Add these to .env first (see .env.example): " + ", ".join(missing))
+    return {"admin_name": os.environ["ADMIN_NAME"], "admin_email": os.environ["ADMIN_EMAIL"].strip().lower(),
+            "admin_password": os.environ["ADMIN_PASSWORD"], "demo_password": os.environ["SEED_DEMO_PASSWORD"]}
+
+
 def make_user(name, email, role, password, department=None, semester=None, roll_no=None, interests=""):
     user = User(name=name, email=email, role=role, department=department,
                 semester=semester, roll_no=roll_no, interests=interests)
@@ -106,15 +113,19 @@ def delete_everything():
 
 
 def seed():
+    cfg = settings()
     categories = {name: Category(name=name) for name in CATEGORIES}
     db.session.add_all(categories.values())
 
-    make_user(ADMIN["name"], ADMIN["email"], "admin", ADMIN_PASSWORD, ADMIN["department"])
-    organizers = [make_user(o["name"], o["email"], "organizer", ORGANIZER_PASSWORD, o["department"])
+    admin = make_user(cfg["admin_name"], cfg["admin_email"], "admin", cfg["admin_password"], "Administration")
+    db.session.flush()
+    organizers = [make_user(o["name"], o["email"], "organizer", cfg["demo_password"], o["department"])
                   for o in ORGANIZERS]
+    for org in organizers:
+        org.created_by = admin.id          # organizers are accounts made by the admin
     for name, dept, sem, roll, interests in STUDENTS:
         email = name.split()[0].lower() + "@college.edu.np"
-        make_user(name, email, "student", STUDENT_PASSWORD, dept, sem, roll, interests)
+        make_user(name, email, "student", cfg["demo_password"], dept, sem, roll, interests)
 
     db.session.flush()     # gives the organizers their ids before the events use them
 
@@ -160,6 +171,7 @@ if __name__ == "__main__":
         print(f"Seeded {len(CATEGORIES)} categories, 1 admin, {len(ORGANIZERS)} organizers, "
               f"{len(STUDENTS)} students, {len(EVENTS)} events and "
               f"{sum(len(r) for r in REGISTRATIONS.values())} registrations.")
-        print(f"  admin:      {ADMIN['email']} / {ADMIN_PASSWORD}")
-        print(f"  organizers: prakash@college.edu.np, anjali@college.edu.np / {ORGANIZER_PASSWORD}")
-        print(f"  students:   sita@college.edu.np (and 9 more) / {STUDENT_PASSWORD}")
+        # emails only: the passwords are in your .env, never printed
+        print(f"  admin:      {settings()['admin_email']}  (password: ADMIN_PASSWORD in .env)")
+        print("  organizers: prakash@college.edu.np, anjali@college.edu.np  (password: SEED_DEMO_PASSWORD)")
+        print("  students:   sita@college.edu.np and 9 more  (password: SEED_DEMO_PASSWORD)")

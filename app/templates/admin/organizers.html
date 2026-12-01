@@ -1,0 +1,79 @@
+{# Admin: organizer accounts. Data from admin.organizers(): organizers (this page), page, q.
+   Passwords are never shown here: only their hashes exist in the database. #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Organizers{% endblock %}
+
+{% block content %}
+{% call m.page_head('Organizers', page.total ~ ' organizer accounts') %}
+  {{ m.button('Add organizer', url_for('admin.organizer_new'), icon='person-plus', size='sm') }}
+{% endcall %}
+
+<form class="toolbar" method="get" action="{{ url_for('admin.organizers') }}" role="search">
+  {{ m.search_pill('org-search', 'Search by name or email', 'Search organizers', name='q', value=q, extra='toolbar__search') }}
+</form>
+
+{% if organizers %}
+<div class="table-wrap">
+  <table class="table-cems table-cems--stack">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Events</th>
+          <th scope="col">Created</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for o in organizers %}
+        <tr>
+          <td>
+            <span class="person">
+              <span class="avatar avatar--sm" aria-hidden="true">{{ o.initials }}</span>
+              <span>
+                <span class="fw-semibold d-block">{{ o.name }}</span>
+                <span class="label">{{ o.email }}</span>
+              </span>
+            </span>
+          </td>
+          <td data-label="Status">
+            <span class="status status--{{ 'active' if o.is_active else 'inactive' }}">{{ 'Active' if o.is_active else 'Inactive' }}</span>
+            {% if o.must_change_password %}<span class="label d-block mt-1">Must change password</span>{% endif %}
+          </td>
+          <td data-label="Events">{{ o.organized_events|length }}</td>
+          <td data-label="Created">
+            {{ o.created_at.strftime('%d %b %Y') }}
+            {% if o.creator %}<span class="label d-block">by {{ o.creator.name }}</span>{% endif %}
+          </td>
+          <td class="cell-actions">
+            <div class="row-actions flex-wrap">
+              <a class="btn-ghost btn-ghost--sm" href="{{ url_for('admin.organizer_edit', user_id=o.id) }}">
+                <i class="bi bi-pencil" aria-hidden="true"></i>Edit<span class="visually-hidden"> {{ o.name }}</span></a>
+              <a class="btn-ghost btn-ghost--sm" href="{{ url_for('admin.organizer_reset_password', user_id=o.id) }}">
+                <i class="bi bi-key" aria-hidden="true"></i>Reset password<span class="visually-hidden"> for {{ o.name }}</span></a>
+              <form method="post" action="{{ url_for('admin.organizer_toggle_active', user_id=o.id) }}"
+                    data-confirm="{{ ('Deactivate ' ~ o.name ~ '? They will not be able to log in.') if o.is_active else ('Reactivate ' ~ o.name ~ '?') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-ghost btn-ghost--sm" type="submit">
+                  <i class="bi bi-{{ 'pause-circle' if o.is_active else 'play-circle' }}" aria-hidden="true"></i>
+                  {{ 'Deactivate' if o.is_active else 'Reactivate' }}<span class="visually-hidden"> {{ o.name }}</span>
+                </button>
+              </form>
+              {{ m.delete_button(url_for('admin.organizer_delete', user_id=o.id), o.name) }}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ m.pagination(page) }}
+{% else %}
+  <div class="empty">
+    {{ m.icon_tile('person-badge', 'lg') }}
+    <p class="page-title fs-5">{{ 'No organizers match your search' if q else 'No organizers yet' }}</p>
+    {{ m.button('Add organizer', url_for('admin.organizer_new'), icon='person-plus', size='sm') }}
+  </div>
+{% endif %}
+
+{% set delete_title = 'Delete this organizer?' %}
+{% set delete_note = "will lose access and their account will be deleted. This cannot be undone. (Organizers who still run events can't be deleted: deactivate them instead.)" %}
+{% include "partials/_delete_modal.html" %}
+{% endblock %}

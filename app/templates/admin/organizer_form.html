@@ -1,0 +1,45 @@
+{# Admin: add or edit an organizer. Data from admin.organizer_new() / admin.organizer_edit():
+   form (OrganizerForm; no password field when editing), organizer (None when adding). #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% set editing = organizer is not none %}
+{% block title %}{{ 'Edit organizer' if editing else 'Add organizer' }}{% endblock %}
+
+{% block content %}
+<a class="link-back" href="{{ url_for('admin.organizers') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Organizers</a>
+{{ m.page_head('Edit organizer' if editing else 'Add organizer',
+               organizer.email if editing else 'They log in with this email and password, then choose their own password.') }}
+
+<form class="event-form org-form" method="post" novalidate data-validate
+      action="{{ url_for('admin.organizer_edit', user_id=organizer.id) if editing else url_for('admin.organizer_new') }}">
+  {{ form.csrf_token }}
+  <fieldset class="form-section">
+    <legend class="sub-title">Account</legend>
+    {{ m.field('name', 'Full name', 'text', 'e.g. Prakash Gurung', 'required minlength="3" maxlength="100" autocomplete="off"',
+               icon='person', value=form.name.data, error=form.name.errors|first) }}
+    {{ m.field('email', 'Email', 'email', 'organizer@college.edu.np', 'required maxlength="120" autocomplete="off"',
+               icon='envelope', value=form.email.data, error=form.email.errors|first) }}
+    {{ m.select_field('department', 'Department', form.department.choices[1:], form.department.data or '',
+                      icon='mortarboard', required=False, placeholder='None', error=form.department.errors|first) }}
+  </fieldset>
+
+  {% if form.password %}
+  <fieldset class="form-section">
+    <legend class="sub-title">Password</legend>
+    {{ m.password_field('password', 'Password', error=form.password.errors|first, generate=True) }}
+    <p class="label mb-0"><i class="bi bi-info-circle text-sky" aria-hidden="true"></i>
+      You'll see the login details once after saving, to give to the organizer.
+      They must change the password the first time they log in.</p>
+  </fieldset>
+  {% else %}
+    <p class="label">To give this organizer a new password, use
+      <a href="{{ url_for('admin.organizer_reset_password', user_id=organizer.id) }}">Reset password</a>.</p>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn-ghost" href="{{ url_for('admin.organizers') }}">Cancel</a>
+    {{ m.button('Save changes' if editing else 'Create organizer', type='submit', icon='check2') }}
+  </div>
+</form>
+{% endblock %}

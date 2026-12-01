@@ -1128,3 +1128,47 @@ button.pill { cursor: pointer; }
   width: 100%; max-width: 220px; aspect-ratio: 1; border-radius: 16px; margin-bottom: 8px;
   display: grid; place-items: center; background: var(--mist); color: var(--muted); font-size: 48px;
 }
+
+
+/* ---------- 23. Organizer accounts (admin) ---------- */
+.status--active { background: var(--success-soft); }
+.status--active::before { background: var(--success); }
+.status--inactive { background: var(--mist); color: var(--muted); }
+
+.org-form { max-width: 620px; }
+
+/* Password field: room on the right for the show/hide and Generate buttons */
+.input-wrap--password .input-cems { padding-right: 150px; }
+.pw-tools {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: flex; gap: 4px;
+}
+.pw-btn {
+  height: 42px; min-width: 42px; padding: 0 10px; border: 0; border-radius: 13px;
+  background: transparent; color: var(--muted); font-size: 17px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.pw-btn:hover { background: var(--mist-hover); color: var(--ink); }
+.pw-btn--text { background: var(--sky-light); color: var(--ink); font-size: 14px; font-weight: 600; }
+.pw-btn--text:hover { background: var(--peek); }
+
+/* Credentials shown once */
+.creds { display: flex; justify-content: center; }
+.creds__card { width: 100%; max-width: 620px; }
+.creds__ok { background: var(--success); }
+.creds__list { margin: 0; border: 1px solid var(--border); border-radius: 22px; overflow: hidden; }
+.creds__list > div {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 14px 16px; border-bottom: 1px solid var(--divider);
+}
+.creds__list > div:last-child { border-bottom: 0; background: var(--mist); }
+.creds__list dt { font-weight: 500; color: var(--muted); }
+.creds__list dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.creds__list .code { overflow-wrap: anywhere; }
+.creds__password { font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+
+@media (max-width: 767.98px) {
+  .input-wrap--password .input-cems { padding-right: 140px; }
+  .creds__list > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media print { .creds .btn-ghost, .creds .btn-cems { display: none !important; } }

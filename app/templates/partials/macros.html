@@ -142,6 +142,33 @@
 {%- endmacro %}
 
 
+{# Password field with a show/hide button and (optionally) a "Generate" button.
+   The generated password follows the same rules as the server (services/passwords.py);
+   the server checks it again anyway. #}
+{% macro password_field(id, label, error='', generate=False, autocomplete='new-password', hint='') -%}
+<div class="field">
+  <label class="field__label" for="{{ id }}">{{ label }}</label>
+  <div class="input-wrap input-wrap--password">
+    <i class="bi bi-lock" aria-hidden="true"></i>
+    <input class="input-cems{{ ' is-invalid' if error }}" id="{{ id }}" name="{{ id }}" type="password"
+           required minlength="8" autocomplete="{{ autocomplete }}" spellcheck="false"
+           {% if error %}aria-invalid="true"{% endif %}
+           aria-describedby="{{ id }}-error {{ id }}-hint">
+    <div class="pw-tools">
+      <button class="pw-btn" type="button" data-toggle-password="{{ id }}" aria-pressed="false"
+              aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+      {% if generate %}
+        <button class="pw-btn pw-btn--text" type="button" data-generate-password="{{ id }}">
+          <i class="bi bi-magic" aria-hidden="true"></i>Generate</button>
+      {% endif %}
+    </div>
+  </div>
+  <p class="field__hint" id="{{ id }}-hint">{{ hint or 'At least 8 characters with an upper-case letter, a lower-case letter, a number and a symbol.' }}</p>
+  <p class="field__error" id="{{ id }}-error" aria-live="polite">{{ error or '' }}</p>
+</div>
+{%- endmacro %}
+
+
 {# Drop-down field. options = list of strings, or of (value, text) pairs from the database.
    selected = the chosen value. #}
 {% macro select_field(id, label, options, selected='', icon='', required=True, placeholder='Choose…', error='') -%}

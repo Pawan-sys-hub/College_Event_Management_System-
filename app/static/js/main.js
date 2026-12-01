@@ -40,6 +40,27 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  // Password fields: show/hide, generate a strong password, copy buttons
+  document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var input = document.getElementById(btn.dataset.togglePassword);
+      setPasswordVisible(input, btn, input.type === "password");
+    });
+  });
+  document.querySelectorAll("[data-generate-password]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var input = document.getElementById(btn.dataset.generatePassword);
+      input.value = generatePassword(14);
+      // show it, so the admin can see what will be saved
+      setPasswordVisible(input, document.querySelector('[data-toggle-password="' + input.id + '"]'), true);
+      input.dispatchEvent(new Event("input", { bubbles: true }));    // clears an old error message
+      input.focus();
+    });
+  });
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () { copyText(document.getElementById(btn.dataset.copy).textContent, btn); });
+  });
+
   // <select data-autosubmit>: changing it sends its form (filters on Manage events)
   document.querySelectorAll("select[data-autosubmit]").forEach(function (sel) {
     sel.addEventListener("change", function () { sel.form.submit(); });
@@ -50,6 +71,52 @@ document.addEventListener("DOMContentLoaded", function () {
     el.addEventListener("click", function () { shareLink(el.dataset.title, el.dataset.url); });
   });
 });
+
+
+/* ---------- Passwords ---------- */
+function setPasswordVisible(input, btn, visible) {
+  input.type = visible ? "text" : "password";
+  if (btn) {
+    btn.setAttribute("aria-pressed", visible ? "true" : "false");
+    btn.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    btn.innerHTML = '<i class="bi bi-eye' + (visible ? "-slash" : "") + '" aria-hidden="true"></i>';
+  }
+}
+
+// Strong random password: at least one lower, upper, digit and symbol, then shuffled.
+// crypto.getRandomValues is the browser's secure random generator (Math.random is not safe for this).
+function generatePassword(length) {
+  var lower = "abcdefghijkmnopqrstuvwxyz", upper = "ABCDEFGHJKLMNPQRSTUVWXYZ",
+      digits = "23456789", symbols = "!@#$%^&*-_=+?";
+  var all = lower + upper + digits + symbols;
+  function pick(chars) {
+    var n = new Uint32Array(1);
+    crypto.getRandomValues(n);
+    return chars[n[0] % chars.length];
+  }
+  var out = [pick(lower), pick(upper), pick(digits), pick(symbols)];
+  while (out.length < length) out.push(pick(all));
+  for (var i = out.length - 1; i > 0; i--) {             // Fisher-Yates shuffle
+    var r = new Uint32Array(1);
+    crypto.getRandomValues(r);
+    var j = r[0] % (i + 1), t = out[i];
+    out[i] = out[j];
+    out[j] = t;
+  }
+  return out.join("");
+}
+
+function copyText(text, btn) {
+  if (!navigator.clipboard) { showToast("Select the text and copy it with Ctrl+C."); return; }
+  navigator.clipboard.writeText(text).then(function () {
+    showToast("Copied to the clipboard.");
+    if (btn) {
+      var old = btn.innerHTML;
+      btn.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i>Copied';
+      setTimeout(function () { btn.innerHTML = old; }, 2000);
+    }
+  }, function () { showToast("Could not copy. Select the text and press Ctrl+C."); });
+}
 
 
 /* ---------- Toast: small message at the bottom of the screen ---------- */
@@ -139,7 +206,8 @@ function errorMessage(field) {
 
 function checkField(field) {
   // Trim spaces so "   " does not count as filled in
-  if ((field.tagName === "INPUT" || field.tagName === "TEXTAREA") &&
+  // (never trim passwords, even while "show password" turns them into text fields)
+  if ((field.tagName === "INPUT" || field.tagName === "TEXTAREA") && !field.closest(".input-wrap--password") &&
       ["password", "file", "number", "datetime-local"].indexOf(field.type) === -1) {
     field.value = field.value.trim();
   }

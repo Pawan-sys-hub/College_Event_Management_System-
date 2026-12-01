@@ -81,3 +81,32 @@ def register_commands(app):
             print(f"OK: connected to database '{name}' on MySQL/MariaDB {version}")
         except Exception as error:   # show the reason, e.g. wrong password or server not running
             print("FAILED to connect:", error.__class__.__name__, "-", str(error).split("\n")[0])
+
+    @app.cli.command("create-admin")
+    def create_admin():
+        """Create the first admin from ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD in .env.
+        The password is never printed or written anywhere except as a hash."""
+        import os
+        from app.models import User
+        from app.services.passwords import strength_message
+
+        name = os.getenv("ADMIN_NAME", "").strip()
+        email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        password = os.getenv("ADMIN_PASSWORD", "")
+        if not (name and email and password):
+            print("Set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env first (see .env.example).")
+            raise SystemExit(1)
+        problem = strength_message(password)
+        if problem:
+            print("ADMIN_PASSWORD is too weak. " + problem)
+            raise SystemExit(1)
+
+        existing = db.session.scalar(db.select(User).filter_by(email=email))
+        if existing:
+            print(f"An account with {email} already exists (role: {existing.role}). Nothing changed.")
+            return
+        admin = User(name=name, email=email, role="admin", department="Administration")
+        admin.set_password(password)
+        db.session.add(admin)
+        db.session.commit()
+        print(f"Admin account created for {email}.")

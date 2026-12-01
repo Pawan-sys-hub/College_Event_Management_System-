@@ -70,8 +70,9 @@ Special characters in `DB_PASSWORD` (like `@` or `!`) are fine: `config.py` enco
 **4. Tables and test data**
 ```bash
 flask --app run check-db        # must print: OK: connected to database 'cems_db'
-flask --app run db upgrade      # creates the tables from migrations/
-python seed.py                  # test accounts, events, registrations
+flask --app run db upgrade      # creates / updates the tables from migrations/
+flask --app run create-admin    # first admin, from ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD in .env
+python seed.py                  # optional demo data (uses ADMIN_* and SEED_DEMO_PASSWORD from .env)
 ```
 (First time only, if there is no `migrations/` folder yet: `flask --app run db init` and
 `flask --app run db migrate -m "initial tables"` before `db upgrade`.)
@@ -88,11 +89,13 @@ After changing `app/models.py`: `flask --app run db migrate -m "what changed"` t
 
 ## Test accounts (from `seed.py` — development only)
 
+No passwords are written in the code or in this README: they come from your `.env`.
+
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@college.edu.np | Admin@123 |
-| Organizer | prakash@college.edu.np, anjali@college.edu.np | Organizer@123 |
-| Student | sita@college.edu.np (also aarav@, kriti@, rohan@, nisha@, ujjwal@, binita@, sagar@, pooja@, dipesh@ – all @college.edu.np) | Student@123 |
+| Admin | the `ADMIN_EMAIL` in your `.env` | `ADMIN_PASSWORD` in `.env` |
+| Organizer | prakash@college.edu.np, anjali@college.edu.np | `SEED_DEMO_PASSWORD` in `.env` |
+| Student | sita@college.edu.np (also aarav@, kriti@, rohan@, nisha@, ujjwal@, binita@, sagar@, pooja@, dipesh@ – all @college.edu.np) | `SEED_DEMO_PASSWORD` in `.env` |
 
 **Demo walkthrough**
 1. **Waitlist:** *Python Bootcamp* is full (8 seats). Log in as `dipesh@` → event page shows "You're number 1 on the waitlist".

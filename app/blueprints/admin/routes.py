@@ -1,18 +1,18 @@
 """
-Admin pages: dashboard, manage events, users, attendance reports (+ CSV export).
+Admin pages: dashboard, manage events, organizers, users, attendance reports (+ CSV export).
 Only admins can open them (@role_required("admin")).
 """
 import csv
 import io
 from datetime import datetime
 
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.constants import ADMIN_ROWS_PER_PAGE, ROLES
 from app.decorators import role_required
 from app.extensions import db
-from app.forms import EventForm
+from app.forms import EventForm, OrganizerForm, SetPasswordForm
 from app.models import Category, Event, Registration, User
 from app.services.algorithms import attendance_percentage
 from app.services.events import BannerError, delete_event, fill_form_choices, save_event
@@ -192,3 +192,113 @@ def reports_csv():
     # "\ufeff" (BOM) at the start tells Excel the file is UTF-8, so Nepali/special characters show correctly
     return Response("\ufeff" + buffer.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={filename}"})
+
+
+# ---------------------------------------------------------------------------
+# Organizers (accounts made and managed by the admin)
+# ---------------------------------------------------------------------------
+
+def organizer_or_404(user_id):
+    """Only organizer accounts can be managed on these pages."""
+    user = db.get_or_404(User, user_id)
+    if user.role != "organizer":
+        abort(404)
+    return user
+
+
+def show_credentials_once(user, password, heading):
+    """Show the new login details ONE time, as the direct answer to the form.
+    The plain password is not saved anywhere (not in the database, the session or a log);
+    'no-store' tells the browser not to keep this page in its cache either."""
+    response = make_response(render_template("admin/organizer_credentials.html",
+                                             organizer=user, password=password, heading=heading))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.route("/organizers")
+@role_required("admin")
+def organizers():
+    q = request.args.get("q", "").strip()
+    query = db.select(User).filter_by(role="organizer").order_by(User.is_active.desc(), User.name)
+    if q:
+        query = query.where(User.name.contains(q, autoescape=True) | User.email.contains(q, autoescape=True))
+    page = db.paginate(query, page=request.args.get("page", 1, type=int),
+                       per_page=ADMIN_ROWS_PER_PAGE, error_out=False)
+    return render_template("admin/organizers.html", organizers=page.items, page=page, q=q)
+
+
+@bp.route("/organizers/new", methods=["GET", "POST"])
+@role_required("admin")
+def organizer_new():
+    form = OrganizerForm()
+    if form.validate_on_submit():
+        user = User(name=form.name.data.strip(), email=form.email.data.strip().lower(),
+                    role="organizer", department=form.department.data or None,
+                    must_change_password=True,          # they choose their own password at first login
+                    created_by=current_user.id)
+        user.set_password(form.password.data)           # only the hash is saved
+        db.session.add(user)
+        db.session.commit()
+        return show_credentials_once(user, form.password.data, "Organizer added")
+    return render_template("admin/organizer_form.html", form=form, organizer=None)
+
+
+@bp.route("/organizers/<int:user_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def organizer_edit(user_id):
+    user = organizer_or_404(user_id)
+    form = OrganizerForm(obj=user)
+    del form.password                                   # passwords are changed with "Reset password"
+    form.editing_id = user.id
+    if form.validate_on_submit():
+        user.name = form.name.data.strip()
+        user.email = form.email.data.strip().lower()
+        user.department = form.department.data or None
+        db.session.commit()
+        flash(f"Saved changes for {user.name}.", "success")
+        return redirect(url_for("admin.organizers"))
+    return render_template("admin/organizer_form.html", form=form, organizer=user)
+
+
+@bp.route("/organizers/<int:user_id>/reset-password", methods=["GET", "POST"])
+@role_required("admin")
+def organizer_reset_password(user_id):
+    user = organizer_or_404(user_id)
+    form = SetPasswordForm()
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        user.must_change_password = True                # must pick their own again at next login
+        user.failed_logins, user.locked_until = 0, None  # a reset also unlocks the account
+        db.session.commit()
+        return show_credentials_once(user, form.password.data, "Password reset")
+    return render_template("admin/organizer_password.html", form=form, organizer=user)
+
+
+@bp.route("/organizers/<int:user_id>/toggle-active", methods=["POST"])
+@role_required("admin")
+def organizer_toggle_active(user_id):
+    user = organizer_or_404(user_id)
+    user.is_active = not user.is_active
+    db.session.commit()
+    if user.is_active:
+        flash(f"{user.name} can log in again.", "success")
+    else:
+        flash(f"{user.name} is deactivated and can no longer log in.", "info")
+    return redirect(url_for("admin.organizers"))
+
+
+@bp.route("/organizers/<int:user_id>/delete", methods=["POST"])
+@role_required("admin")
+def organizer_delete(user_id):
+    user = organizer_or_404(user_id)
+    if user.organized_events:
+        # events.organizer_id can't be empty: deleting would break their events
+        flash(f"{user.name} still runs {len(user.organized_events)} event(s). Give those events to another "
+              f"organizer first, or deactivate this account instead.", "error")
+        return redirect(url_for("admin.organizers"))
+    name = user.name
+    db.session.delete(user)
+    db.session.commit()
+    flash(f"Deleted the account of {name}.", "success")
+    return redirect(url_for("admin.organizers"))

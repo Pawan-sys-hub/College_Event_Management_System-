@@ -10,8 +10,16 @@ from app.models import Certificate, Event, Registration, User
 from tests.conftest import TestConfig
 
 
+ADMIN_PASSWORD = "Test-Admin#2026"      # test values only, set in the environment for seed.py
+DEMO_PASSWORD = "Test-Demo#2026"
+
+
 @pytest.fixture
-def seeded(tmp_path):
+def seeded(tmp_path, monkeypatch):
+    monkeypatch.setenv("ADMIN_NAME", "Test Admin")
+    monkeypatch.setenv("ADMIN_EMAIL", "admin@college.edu.np")
+    monkeypatch.setenv("ADMIN_PASSWORD", ADMIN_PASSWORD)
+    monkeypatch.setenv("SEED_DEMO_PASSWORD", DEMO_PASSWORD)
     TestConfig.BANNER_FOLDER = str(tmp_path / "banners")
     TestConfig.QR_FOLDER = str(tmp_path / "qr")
     TestConfig.CERTIFICATE_FOLDER = str(tmp_path / "certs")
@@ -49,7 +57,7 @@ def login(client, email, password):
 def test_every_student_page(seeded):
     for email in [u.email for u in db.session.scalars(db.select(User).filter_by(role="student"))]:
         c = seeded.test_client()
-        login(c, email, seed.STUDENT_PASSWORD)
+        login(c, email, DEMO_PASSWORD)
         user = db.session.scalar(db.select(User).filter_by(email=email))
         tickets = [f"/tickets/{r.id}" for r in user.registrations]
         get_all(c, ["/dashboard", "/tickets", "/certificates", "/profile", "/api/student/activity"] + tickets)
@@ -62,7 +70,7 @@ def test_every_student_page(seeded):
 def test_every_organizer_page(seeded):
     for email in ["prakash@college.edu.np", "anjali@college.edu.np"]:
         c = seeded.test_client()
-        login(c, email, seed.ORGANIZER_PASSWORD)
+        login(c, email, DEMO_PASSWORD)
         me = db.session.scalar(db.select(User).filter_by(email=email))
         mine = ids(Event, organizer_id=me.id)
         r = c.get("/organizer/scan")
@@ -76,7 +84,7 @@ def test_every_organizer_page(seeded):
 
 def test_every_admin_page(seeded):
     c = seeded.test_client()
-    login(c, "admin@college.edu.np", seed.ADMIN_PASSWORD)
+    login(c, "admin@college.edu.np", ADMIN_PASSWORD)
     get_all(c, ["/admin", "/admin/events", "/admin/events?status=full", "/admin/events/new", "/admin/users",
                 "/admin/users?role=student", "/admin/reports", "/admin/reports.csv", "/profile",
                 "/api/admin/trend", "/api/admin/attendance"]
