@@ -4,7 +4,7 @@
 <nav class="sidebar" aria-label="App navigation">
   <ul class="sidebar__list">
     {% for item in nav_items %}
-      {% set active = request.endpoint == item.endpoint %}
+      {% set active = request.endpoint == item.endpoint or request.endpoint in item.get('also', []) %}
       <li>
         <a href="{{ url_for(item.endpoint, role=role) }}"
            class="side-btn {{ 'is-active' if active }}"

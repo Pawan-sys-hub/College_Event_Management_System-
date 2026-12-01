@@ -20,7 +20,7 @@
 </div>
 
 <div class="table-wrap">
-  <table class="table-cems">
+  <table class="table-cems table-cems--stack">
     <thead>
       <tr><th scope="col">Name</th><th scope="col">Department</th><th scope="col">Joined</th>
           <th scope="col">Role</th><th scope="col">Change role</th></tr>
@@ -37,10 +37,10 @@
               </span>
             </span>
           </td>
-          <td>{{ u.department }}</td>
-          <td>{{ u.joined.strftime('%b %Y') }}</td>
-          <td><span class="role-chip role-chip--{{ u.role }}" data-role-chip>{{ u.role|title }}</span></td>
-          <td>
+          <td data-label="Department">{{ u.department }}</td>
+          <td data-label="Joined">{{ u.joined.strftime('%b %Y') }}</td>
+          <td data-label="Role"><span class="role-chip role-chip--{{ u.role }}" data-role-chip>{{ u.role|title }}</span></td>
+          <td data-label="Change role">
             <label class="visually-hidden" for="role-{{ u.id }}">Change role for {{ u.name }}</label>
             <select class="select-pill select-pill--sm" id="role-{{ u.id }}" data-user="{{ u.name }}">
               {% for r in ['student', 'organizer', 'admin'] %}

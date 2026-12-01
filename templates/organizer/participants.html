@@ -34,7 +34,7 @@
 </div>
 
 <div class="table-wrap">
-  <table class="table-cems">
+  <table class="table-cems table-cems--stack">
     <thead>
       <tr><th scope="col">Name</th><th scope="col">Roll no.</th><th scope="col">Registration ID</th><th scope="col">Status</th></tr>
     </thead>
@@ -47,9 +47,9 @@
               <span class="fw-semibold">{{ p.name }}</span>
             </span>
           </td>
-          <td>{{ p.roll_no }} <span class="label">· {{ p.department }}</span></td>
-          <td><span class="code">{{ p.code }}</span></td>
-          <td>
+          <td data-label="Roll no.">{{ p.roll_no }} <span class="label">· {{ p.department }}</span></td>
+          <td data-label="Registration ID"><span class="code">{{ p.code }}</span></td>
+          <td data-label="Status">
             {% if p.checked_in %}
               <span class="status status--checked_in">Checked in · {{ p.time }}</span>
             {% else %}

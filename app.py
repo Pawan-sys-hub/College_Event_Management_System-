@@ -188,23 +188,24 @@ LAST_NAMES = ["Adhikari", "Bhandari", "Gurung", "Karki", "KC", "Magar", "Maharja
 
 ROLES = ("student", "organizer", "admin")
 
-# Icon-only sidebar items for each role: endpoint (route function name), icon, label
+# Icon-only sidebar items for each role: endpoint (route function name), icon, label.
+# "also" = other pages that keep this button highlighted (e.g. a ticket under My tickets).
 NAV = {
     "student": [
         {"endpoint": "dashboard", "icon": "grid-1x2", "label": "Dashboard"},
-        {"endpoint": "events", "icon": "calendar-event", "label": "Events"},
-        {"endpoint": "student_tickets", "icon": "ticket-perforated", "label": "My tickets"},
+        {"endpoint": "events", "icon": "calendar-event", "label": "Events", "also": ["event_detail"]},
+        {"endpoint": "student_tickets", "icon": "ticket-perforated", "label": "My tickets", "also": ["student_ticket"]},
         {"endpoint": "student_certificates", "icon": "award", "label": "Certificates"},
         {"endpoint": "profile", "icon": "person", "label": "Profile"},
     ],
     "organizer": [
-        {"endpoint": "organizer_events", "icon": "calendar-check", "label": "My events"},
+        {"endpoint": "organizer_events", "icon": "calendar-check", "label": "My events", "also": ["organizer_participants"]},
         {"endpoint": "organizer_scan", "icon": "qr-code-scan", "label": "Scan tickets"},
         {"endpoint": "profile", "icon": "person", "label": "Profile"},
     ],
     "admin": [
         {"endpoint": "admin_dashboard", "icon": "grid-1x2", "label": "Dashboard"},
-        {"endpoint": "admin_events", "icon": "collection", "label": "Manage events"},
+        {"endpoint": "admin_events", "icon": "collection", "label": "Manage events", "also": ["admin_event_form"]},
         {"endpoint": "admin_users", "icon": "people", "label": "Users"},
         {"endpoint": "admin_reports", "icon": "bar-chart-line", "label": "Attendance & reports"},
         {"endpoint": "profile", "icon": "person", "label": "Profile"},

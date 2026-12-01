@@ -34,7 +34,7 @@
 </div>
 
 <div class="table-wrap">
-  <table class="table-cems">
+  <table class="table-cems table-cems--stack">
     <thead>
       <tr>
         <th scope="col">Event</th><th scope="col">Date</th><th scope="col">Organizer</th>
@@ -54,11 +54,11 @@
               </span>
             </span>
           </td>
-          <td>{{ e.date|nice_date }}<span class="label d-block">{{ e.time }}</span></td>
-          <td>{{ e.organizer }}</td>
-          <td>{{ e.registered }}/{{ e.capacity }}</td>
-          <td>{{ m.status_pill(st) }}</td>
-          <td>
+          <td data-label="Date">{{ e.date|nice_date }}<span class="label d-block">{{ e.time }}</span></td>
+          <td data-label="Organizer">{{ e.organizer }}</td>
+          <td data-label="Seats">{{ e.registered }}/{{ e.capacity }}</td>
+          <td data-label="Status">{{ m.status_pill(st) }}</td>
+          <td class="cell-actions">
             <div class="row-actions">
               <a class="btn-ghost btn-ghost--sm" href="{{ url_for('admin_event_form', event_id=e.id) }}">
                 <i class="bi bi-pencil" aria-hidden="true"></i>Edit<span class="visually-hidden"> {{ e.title }}</span>

@@ -62,6 +62,7 @@ function shareLink(title, url) {
      data-after="start"   this date-time must be after the field with id "start"
      data-before="start"  this date-time must be before the field with id "start"
      data-max-mb="2"      chosen file must be an image smaller than 2 MB
+     data-msg="..."       message to show when data-after / data-before fails
    and shows our own message under the field instead of the browser's popup. */
 
 function labelOf(field) {
@@ -74,13 +75,13 @@ function customError(field) {
   if (field.dataset.after && field.value) {
     other = document.getElementById(field.dataset.after);
     if (other.value && field.value <= other.value) {
-      return labelOf(field) + " must be after " + labelOf(other).toLowerCase() + ".";
+      return field.dataset.msg || labelOf(field) + " must be after " + labelOf(other).toLowerCase() + ".";
     }
   }
   if (field.dataset.before && field.value) {
     other = document.getElementById(field.dataset.before);
     if (other.value && field.value >= other.value) {
-      return labelOf(field) + " must be before the event " + labelOf(other).toLowerCase() + ".";
+      return field.dataset.msg || labelOf(field) + " must be before " + labelOf(other).toLowerCase() + ".";
     }
   }
   if (field.dataset.maxMb && field.files && field.files[0]) {
@@ -101,7 +102,10 @@ function errorMessage(field) {
   }
   if (v.badInput) return "Enter a valid " + label.toLowerCase() + ".";
   if (v.typeMismatch && field.type === "email") return "Enter a valid email, e.g. you@college.edu.np.";
-  if (v.tooShort) return label + " must be at least " + field.minLength + " characters.";
+  // (checked by hand too: browsers only apply minlength to text the user typed)
+  if (v.tooShort || (field.minLength > 0 && field.value && field.value.length < field.minLength)) {
+    return label + " must be at least " + field.minLength + " characters.";
+  }
   if (v.rangeUnderflow) return label + " must be " + field.min + " or more.";
   if (v.rangeOverflow) return label + " must be " + field.max + " or less.";
   if (v.stepMismatch) return label + " must be a whole number.";

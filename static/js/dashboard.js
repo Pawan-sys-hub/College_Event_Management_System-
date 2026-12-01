@@ -22,13 +22,24 @@ document.addEventListener("DOMContentLoaded", function () {
   describe("semester");
 
   // Tabs: swap the data, keep the same chart
-  var tabs = document.querySelectorAll(".tabs__btn");
-  tabs.forEach(function (tab) {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabs__btn"));
+  tabs.forEach(function (tab, i) {
+    // Keyboard: Left / Right arrow moves to the previous / next tab
+    tab.addEventListener("keydown", function (e) {
+      var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      var next = tabs[(i + step + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
+    });
+
     tab.addEventListener("click", function () {
       var period = tab.dataset.period;
       tabs.forEach(function (t) {
         t.classList.toggle("is-active", t === tab);
         t.setAttribute("aria-selected", t === tab ? "true" : "false");
+        t.tabIndex = t === tab ? 0 : -1;   // only the selected tab is in the Tab order
       });
       document.getElementById("chart-card").setAttribute("aria-labelledby", tab.id);
       document.getElementById("chart-unit").textContent = units[period];

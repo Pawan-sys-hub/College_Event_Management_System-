@@ -130,6 +130,7 @@
       <button class="tabs__btn {{ 'is-active' if key == 'semester' }}" type="button" role="tab"
               id="tab-{{ key }}" aria-controls="chart-card"
               aria-selected="{{ 'true' if key == 'semester' else 'false' }}"
+              tabindex="{{ '0' if key == 'semester' else '-1' }}"
               data-period="{{ key }}">{{ text }}</button>
     {% endfor %}
   </div>

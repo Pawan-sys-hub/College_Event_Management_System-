@@ -35,7 +35,7 @@
 <section class="mt-4" aria-labelledby="table-title">
   <h2 class="sub-title" id="table-title">By event</h2>
   <div class="table-wrap">
-    <table class="table-cems">
+    <table class="table-cems table-cems--stack">
       <thead>
         <tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col" class="text-end">Registered</th>
             <th scope="col" class="text-end">Attended</th><th scope="col">Attendance</th></tr>
@@ -47,10 +47,10 @@
               <a class="fw-semibold text-decoration-none" href="{{ url_for('event_detail', event_id=r.event.id) }}">{{ r.event.title }}</a>
               {% if r.event.status == 'ongoing' %}{{ m.status_pill('ongoing', 'ms-1') }}{% endif %}
             </td>
-            <td>{{ r.event.date|nice_date }}</td>
-            <td class="text-end">{{ r.registered }}</td>
-            <td class="text-end">{{ r.attended }}</td>
-            <td>
+            <td data-label="Date">{{ r.event.date|nice_date }}</td>
+            <td data-label="Registered" class="text-end">{{ r.registered }}</td>
+            <td data-label="Attended" class="text-end">{{ r.attended }}</td>
+            <td data-label="Attendance">
               <div class="pct">
                 <div class="bar" aria-hidden="true"><span style="width: {{ r.percent }}%"></span></div>
                 <strong>{{ r.percent }}%</strong>
@@ -62,9 +62,9 @@
       <tfoot>
         <tr>
           <th scope="row" colspan="2">Total</th>
-          <td class="text-end fw-bold">{{ totals.registered }}</td>
-          <td class="text-end fw-bold">{{ totals.attended }}</td>
-          <td><strong>{{ totals.percent }}%</strong></td>
+          <td data-label="Registered" class="text-end fw-bold">{{ totals.registered }}</td>
+          <td data-label="Attended" class="text-end fw-bold">{{ totals.attended }}</td>
+          <td data-label="Attendance"><strong>{{ totals.percent }}%</strong></td>
         </tr>
       </tfoot>
     </table>
