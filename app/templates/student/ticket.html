@@ -1,0 +1,61 @@
+{# One ticket. Data from student_ticket() in app.py: t (ticket + t.event) #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Ticket · {{ t.event.title }}{% endblock %}
+
+{% block content %}
+<a class="link-back no-print" href="{{ url_for('student.tickets') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>My tickets</a>
+
+<div class="ticket-view">
+
+  <!-- Event card -->
+  <section class="stacked" aria-label="Event">
+    <div class="stacked__peek" aria-hidden="true"></div>
+    <article class="card-hi ticket-event">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="pill pill--white"><i class="bi bi-{{ t.event.icon }}" aria-hidden="true"></i>{{ t.event.category }}</span>
+      </div>
+      <div class="d-flex gap-3 align-items-center">
+        <div class="date-chip">
+          <span class="date-chip__day">{{ t.event.date|day }}</span>
+          <span class="date-chip__month">{{ t.event.date|month }}</span>
+        </div>
+        <h1 class="card-hi__title mb-0">{{ t.event.title }}</h1>
+      </div>
+
+      <dl class="ticket-facts">
+        <div><dt>Time</dt><dd>{{ t.event.time }}</dd></div>
+        <div><dt>Venue</dt><dd>{{ t.event.venue }}</dd></div>
+        <div><dt>Name</dt><dd>{{ user.name }}</dd></div>
+        <div><dt>Roll no.</dt><dd>{{ user.roll_no }}</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <!-- QR card -->
+  <section class="qr-card" aria-label="Ticket QR code">
+    <img class="qr-card__img" src="{{ url_for('static', filename='img/qr-placeholder.svg') }}"
+         alt="QR code for ticket {{ t.code }}" width="220" height="220">
+
+    <span class="label">Registration code</span>
+    <span class="qr-card__code">{{ t.code }}</span>
+
+    <span class="dot-status dot-status--{{ t.status }}">
+      <span class="dot-status__dot" aria-hidden="true"></span>
+      {{ t.status_label }}{% if t.checked_in_at %} · {{ t.checked_in_at }}{% endif %}
+    </span>
+
+    <p class="label text-center mb-0">
+      {% if t.status == 'upcoming' %}Show this QR at the entrance.
+      {% elif t.status == 'checked_in' %}You're checked in. Enjoy the event!
+      {% else %}This event is over. You did not check in.{% endif %}
+    </p>
+
+    <div class="w-100 no-print">
+      {{ m.button('Save as PDF', icon='file-earmark-arrow-down', block=True, attrs='data-print') }}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

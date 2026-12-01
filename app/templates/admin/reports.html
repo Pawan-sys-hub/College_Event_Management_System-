@@ -1,0 +1,80 @@
+{# Admin: attendance & reports. Data from admin_reports() in app.py:
+   rows [{event, registered, attended, percent}], chart {labels, values}, totals #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Attendance & reports{% endblock %}
+
+{% block content %}
+{% call m.page_head('Attendance & reports', 'Events that have taken place or are happening now.') %}
+  <button class="btn-ghost btn-ghost--sm" type="button" data-print>
+    <i class="bi bi-printer" aria-hidden="true"></i>Print report
+  </button>
+{% endcall %}
+
+<div class="report-stats">
+  {{ m.stat_tile('people', totals.registered, 'Registered') }}
+  {{ m.stat_tile('person-check', totals.attended, 'Attended') }}
+  <div class="stat">
+    {{ m.ring(totals.percent, totals.percent ~ '%', size='sm', aria=totals.percent ~ ' percent overall attendance') }}
+    <div>
+      <div class="stat__num">{{ totals.percent }}%</div>
+      <div class="label">Overall attendance</div>
+    </div>
+  </div>
+</div>
+
+<section class="chart-card chart-card--soft mt-4" aria-labelledby="bar-title">
+  <h2 class="chart-card__title" id="bar-title">Attendance % per event</h2>
+  <div class="chart-box chart-box--tall">
+    <canvas id="report-chart" role="img"
+      aria-label="Attendance per event: {% for r in rows %}{{ r.event.title }} {{ r.percent }} percent{{ ', ' if not loop.last }}{% endfor %}"></canvas>
+  </div>
+</section>
+
+<section class="mt-4" aria-labelledby="table-title">
+  <h2 class="sub-title" id="table-title">By event</h2>
+  <div class="table-wrap">
+    <table class="table-cems table-cems--stack">
+      <thead>
+        <tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col" class="text-end">Registered</th>
+            <th scope="col" class="text-end">Attended</th><th scope="col">Attendance</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>
+              <a class="fw-semibold text-decoration-none" href="{{ url_for('public.event_detail', event_id=r.event.id) }}">{{ r.event.title }}</a>
+              {% if r.event.status == 'ongoing' %}{{ m.status_pill('ongoing', 'ms-1') }}{% endif %}
+            </td>
+            <td data-label="Date">{{ r.event.date|nice_date }}</td>
+            <td data-label="Registered" class="text-end">{{ r.registered }}</td>
+            <td data-label="Attended" class="text-end">{{ r.attended }}</td>
+            <td data-label="Attendance">
+              <div class="pct">
+                <div class="bar" aria-hidden="true"><span style="width: {{ r.percent }}%"></span></div>
+                <strong>{{ r.percent }}%</strong>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2">Total</th>
+          <td data-label="Registered" class="text-end fw-bold">{{ totals.registered }}</td>
+          <td data-label="Attended" class="text-end fw-bold">{{ totals.attended }}</td>
+          <td data-label="Attendance"><strong>{{ totals.percent }}%</strong></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<script type="application/json" id="report-data">{{ chart|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{# Event detail (public). Data comes from event_detail() in app.py: event #}
+{% extends "layouts/public.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="detail">
+
+  <!-- ============ Left: header card, info tiles, description ============ -->
+  <article class="panel detail__main">
+    <a class="link-back" href="{{ url_for('public.events') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>All events</a>
+
+    <header class="detail-head">
+      <div class="chip-row mb-0">
+        <span class="pill pill--white"><i class="bi bi-{{ event.icon }}" aria-hidden="true"></i>{{ event.category }}</span>
+        <span class="pill pill--white"><i class="bi bi-mortarboard" aria-hidden="true"></i>{{ 'All departments' if event.department == 'All' else event.department }}</span>
+        {% if event.status != 'upcoming' %}{{ m.status_pill(event.status) }}{% endif %}
+      </div>
+
+      <div class="detail-head__body">
+        <div class="date-chip date-chip--lg">
+          <span class="date-chip__day">{{ event.date|day }}</span>
+          <span class="date-chip__month">{{ event.date|month }}</span>
+        </div>
+        <div>
+          <p class="label-card mb-1">{{ event.date.strftime('%A, %Y') }}</p>
+          <h1 class="detail-head__title">{{ event.title }}</h1>
+        </div>
+      </div>
+    </header>
+
+    <div class="info-tiles">
+      {{ m.info_tile('clock', 'Time', event.time) }}
+      {{ m.info_tile('geo-alt', 'Venue', event.venue) }}
+      {{ m.info_tile('person-badge', 'Organizer', event.organizer) }}
+    </div>
+
+    <h2 class="page-title fs-5 mb-2">About this event</h2>
+    <p class="detail__text">{{ event.description }}</p>
+  </article>
+
+  <!-- ============ Right: seats ring, rules, register button ============ -->
+  <aside class="panel detail__side" aria-label="Registration">
+    <h2 class="page-title fs-5">Seats</h2>
+
+    <div class="d-flex align-items-center gap-3">
+      {{ m.ring(event.percent, event.seats_left, 'left',
+                aria=event.seats_left ~ ' of ' ~ event.capacity ~ ' seats left') }}
+      <div>
+        <div class="big-num">{{ event.registered }}</div>
+        <div class="label">registered of {{ event.capacity }}</div>
+      </div>
+    </div>
+
+    <ul class="rule-chips" aria-label="Registration rules">
+      <li class="pill pill--soft"><i class="bi bi-person-check" aria-hidden="true"></i>1 per student</li>
+      <li class="pill pill--soft"><i class="bi bi-calendar2-x" aria-hidden="true"></i>No clash</li>
+      <li class="pill pill--soft"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Waitlist</li>
+    </ul>
+
+    {% if event.status == 'completed' %}
+      <p class="label mb-0">This event has ended. Registration is closed.</p>
+    {% elif event.is_full %}
+      {{ m.button('Join waitlist', url_for('auth.login'), icon='hourglass-split', block=True) }}
+      <p class="label mt-2 mb-0">All seats are taken. You'll get a seat if someone cancels.</p>
+    {% else %}
+      {{ m.button('Register', url_for('auth.login'), block=True) }}
+      <p class="label mt-2 mb-0">You'll get a QR ticket after registering.</p>
+    {% endif %}
+  </aside>
+
+</div>
+{% endblock %}

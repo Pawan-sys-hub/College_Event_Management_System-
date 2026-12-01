@@ -1,0 +1,10 @@
+{# CEMS logo (inline SVG) + wordmark.
+   Pass logo_href with {% with %} to change where it links (default: home page). #}
+<a class="brand" href="{{ logo_href or url_for('public.home') }}" aria-label="CEMS home">
+  <svg class="brand__icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect class="brand__bg" width="100" height="100" rx="30"/>
+    <path class="brand__c" d="M68 34 A24 24 0 1 0 68 66" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <rect class="brand__dot" x="63" y="44" width="12" height="12" rx="3.5"/>
+  </svg>
+  <span class="brand__word">CEMS</span>
+</a>
