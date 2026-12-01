@@ -30,11 +30,7 @@
 <!-- Search -->
 <div class="section-head mt-4 flex-wrap">
   <h2 class="sub-title mb-0">{{ people|length }} registered</h2>
-  <label class="search-pill search-pill--soft part-search">
-    <i class="bi bi-search" aria-hidden="true"></i>
-    <span class="visually-hidden">Search participants</span>
-    <input type="search" id="part-search" placeholder="Name, roll no or registration ID" autocomplete="off">
-  </label>
+  {{ m.search_pill('part-search', 'Name, roll no or registration ID', 'Search participants', extra='part-search') }}
 </div>
 
 <div class="table-wrap">

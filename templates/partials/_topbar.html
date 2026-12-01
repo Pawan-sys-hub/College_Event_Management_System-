@@ -32,7 +32,7 @@
       <span class="icon-btn__dot" aria-hidden="true"></span>
     </button>
 
-    <a class="avatar" href="{{ url_for('student_profile', role=role) }}" aria-label="Profile: {{ user.name }}">
+    <a class="avatar" href="{{ url_for('profile', role=role) }}" aria-label="Profile: {{ user.name }}">
       {{ user.initials }}
     </a>
   </div>

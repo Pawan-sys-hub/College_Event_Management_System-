@@ -7,12 +7,7 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="section-head">
-  <div>
-    <h1 class="page-title">Hi, {{ user.name.split()[0] }}</h1>
-    <p class="label mb-0">Here's what's coming up for you.</p>
-  </div>
-</div>
+{{ m.page_head('Hi, ' ~ user.name.split()[0], "Here's what's coming up for you.") }}
 
 <!-- ============ 1. Next event + For you ============ -->
 <div class="dash-top">
@@ -52,7 +47,7 @@
       </article>
     </section>
   {% else %}
-    <section class="card-hi soon" style="min-height: 0">
+    <section class="card-hi soon soon--compact">
       <p class="label-card mb-2">No upcoming tickets yet.</p>
       {{ m.button('Browse events', url_for('events')) }}
     </section>
@@ -158,5 +153,6 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,100 @@
+{# Admin: users. Data from admin_users() in app.py: users, counts (per role) #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% block title %}Users{% endblock %}
+
+{% block content %}
+{{ m.page_head('Users', users|length ~ ' accounts') }}
+
+<div class="toolbar">
+  {{ m.search_pill('user-search', 'Search by name or email', 'Search users', extra='toolbar__search') }}
+  <div class="chip-row mb-0" role="group" aria-label="Filter by role">
+    <button class="pill is-selected" type="button" data-role-filter="" aria-pressed="true">All</button>
+    {% for r, n in counts.items() %}
+      <button class="pill" type="button" data-role-filter="{{ r }}" aria-pressed="false">
+        {{ r|title }} <span class="pill__count">{{ n }}</span>
+      </button>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="table-cems">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Department</th><th scope="col">Joined</th>
+          <th scope="col">Role</th><th scope="col">Change role</th></tr>
+    </thead>
+    <tbody id="user-rows">
+      {% for u in users %}
+        <tr data-role="{{ u.role }}">
+          <td>
+            <span class="person">
+              <span class="avatar avatar--sm" aria-hidden="true">{{ u.name.split()|map('first')|join }}</span>
+              <span>
+                <span class="fw-semibold d-block">{{ u.name }}</span>
+                <span class="label">{{ u.email }}</span>
+              </span>
+            </span>
+          </td>
+          <td>{{ u.department }}</td>
+          <td>{{ u.joined.strftime('%b %Y') }}</td>
+          <td><span class="role-chip role-chip--{{ u.role }}" data-role-chip>{{ u.role|title }}</span></td>
+          <td>
+            <label class="visually-hidden" for="role-{{ u.id }}">Change role for {{ u.name }}</label>
+            <select class="select-pill select-pill--sm" id="role-{{ u.id }}" data-user="{{ u.name }}">
+              {% for r in ['student', 'organizer', 'admin'] %}
+                <option value="{{ r }}" {{ 'selected' if r == u.role }}>{{ r|title }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="label text-center py-4 d-none" id="user-empty" role="status">No users match.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var search = document.getElementById("user-search");
+  var roleFilter = "";
+
+  function applyFilters() {
+    var q = search.value.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll("#user-rows tr").forEach(function (row) {
+      var ok = row.textContent.toLowerCase().indexOf(q) !== -1 &&
+               (!roleFilter || row.dataset.role === roleFilter);
+      row.hidden = !ok;
+      if (ok) shown++;
+    });
+    document.getElementById("user-empty").classList.toggle("d-none", shown > 0);
+  }
+  search.addEventListener("input", applyFilters);
+
+  document.querySelectorAll("[data-role-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      roleFilter = btn.dataset.roleFilter;
+      document.querySelectorAll("[data-role-filter]").forEach(function (b) {
+        b.classList.toggle("is-selected", b === btn);
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      applyFilters();
+    });
+  });
+
+  // Role change: update the chip right away (FRONTEND PHASE: not saved yet)
+  document.querySelectorAll("#user-rows select").forEach(function (sel) {
+    sel.addEventListener("change", function () {
+      var row = sel.closest("tr");
+      var chip = row.querySelector("[data-role-chip]");
+      var label = sel.options[sel.selectedIndex].text;
+      row.dataset.role = sel.value;
+      chip.className = "role-chip role-chip--" + sel.value;
+      chip.textContent = label;
+      showToast(sel.dataset.user + " is now " + (sel.value === "admin" ? "an " : "a ") + label.toLowerCase() + " (preview only).");
+    });
+  });
+</script>
+{% endblock %}

@@ -5,12 +5,7 @@
 {% block title %}My events{% endblock %}
 
 {% block content %}
-<div class="section-head">
-  <div>
-    <h1 class="page-title">My events</h1>
-    <p class="label mb-0">{{ events|length }} events you organize</p>
-  </div>
-</div>
+{{ m.page_head('My events', events|length ~ ' events you organize') }}
 
 <ul class="list-rows">
   {% for e in events %}

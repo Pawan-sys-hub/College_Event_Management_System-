@@ -1,4 +1,4 @@
-{# Profile. Data from student_profile() in app.py: categories, tickets_count.
+{# Profile. Data from profile() in app.py: categories, tickets_count.
    "user" (current role's user) comes from inject_globals(). #}
 {% extends "layouts/app.html" %}
 {% import "partials/macros.html" as m %}
@@ -6,7 +6,7 @@
 {% block title %}Profile{% endblock %}
 
 {% block content %}
-<h1 class="page-title mb-3">Profile</h1>
+{{ m.page_head('Profile') }}
 
 <div class="profile">
   <!-- Avatar card -->
@@ -48,11 +48,8 @@
       </button>
     {% endfor %}
   </div>
-  <button class="btn-cems btn-cems--sm mt-2" type="button"
-          data-toast="Interests saved (preview only, not stored yet).">
-    <span>Save interests</span>
-    <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-check2"></i></span>
-  </button>
+  {{ m.button('Save interests', icon='check2', size='sm', extra='mt-2',
+              attrs='data-toast="Interests saved (preview only, not stored yet)."') }}
 </section>
 {% endif %}
 {% endblock %}

@@ -7,6 +7,7 @@ Python lists will be replaced by SQLAlchemy models + Flask-Login.
 
 Run:   source venv/bin/activate && python app.py      then open   http://127.0.0.1:5000/
 Preview a role:   /dashboard?role=student | organizer | admin
+                  (organizer_* and admin_* pages pick their role automatically)
 Design check:     /style-guide
 """
 import random
@@ -135,6 +136,38 @@ TICKETS = [
 # Label shown for each ticket status
 TICKET_STATUS = {"upcoming": "Upcoming", "checked_in": "Checked in", "missed": "Missed"}
 
+ORGANIZERS = ["Prakash Gurung", "Bikash Thapa", "Anjali Rai"]
+
+# Students waiting for a seat in a full event (first in the list = first to get a seat)
+WAITLIST = [
+    {"event_id": 2, "name": "Rohan Karki", "roll_no": "14", "joined": datetime(2026, 11, 26, 9, 12)},
+    {"event_id": 2, "name": "Kriti Maharjan", "roll_no": "37", "joined": datetime(2026, 11, 26, 11, 40)},
+    {"event_id": 2, "name": "Sagar Thapa", "roll_no": "8", "joined": datetime(2026, 11, 27, 16, 5)},
+    {"event_id": 2, "name": "Nisha Rai", "roll_no": "51", "joined": datetime(2026, 11, 29, 8, 30)},
+    {"event_id": 7, "name": "Ujjwal KC", "roll_no": "22", "joined": datetime(2026, 11, 30, 18, 2)},
+]
+
+# All accounts, for the admin "Users" page. role = student | organizer | admin
+ALL_USERS = [
+    {"id": 1, "name": "Sita Sharma", "email": "sita@college.edu.np", "role": "student", "department": "BCA", "joined": date(2023, 9, 1)},
+    {"id": 2, "name": "Prakash Gurung", "email": "prakash@college.edu.np", "role": "organizer", "department": "BCA", "joined": date(2021, 4, 12)},
+    {"id": 3, "name": "Ram Adhikari", "email": "admin@college.edu.np", "role": "admin", "department": "Administration", "joined": date(2019, 1, 6)},
+    {"id": 4, "name": "Bikash Thapa", "email": "bikash@college.edu.np", "role": "organizer", "department": "BBA", "joined": date(2022, 2, 3)},
+    {"id": 5, "name": "Anjali Rai", "email": "anjali@college.edu.np", "role": "organizer", "department": "BIM", "joined": date(2022, 7, 19)},
+    {"id": 6, "name": "Aarav Shrestha", "email": "aarav@college.edu.np", "role": "student", "department": "BCA", "joined": date(2024, 9, 2)},
+    {"id": 7, "name": "Kriti Maharjan", "email": "kriti@college.edu.np", "role": "student", "department": "BBA", "joined": date(2023, 9, 4)},
+    {"id": 8, "name": "Rohan Karki", "email": "rohan@college.edu.np", "role": "student", "department": "BIM", "joined": date(2025, 1, 10)},
+    {"id": 9, "name": "Nisha Rai", "email": "nisha@college.edu.np", "role": "student", "department": "BBS", "joined": date(2024, 3, 15)},
+    {"id": 10, "name": "Ujjwal KC", "email": "ujjwal@college.edu.np", "role": "student", "department": "BCA", "joined": date(2025, 9, 1)},
+]
+
+# Admin dashboard: registrations per month (mock numbers)
+REGISTRATION_TREND = {"labels": ["Aug", "Sep", "Oct", "Nov", "Dec"],
+                      "values": [96, 188, 142, 371, 278]}
+
+# Admin view of event status: Open / Full / Done
+ADMIN_STATUS = {"upcoming": "open", "ongoing": "open", "full": "full", "completed": "done"}
+
 # "Events attended" chart on the student dashboard (mock numbers)
 ACTIVITY = {
     "week": {"labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -162,20 +195,19 @@ NAV = {
         {"endpoint": "events", "icon": "calendar-event", "label": "Events"},
         {"endpoint": "student_tickets", "icon": "ticket-perforated", "label": "My tickets"},
         {"endpoint": "student_certificates", "icon": "award", "label": "Certificates"},
-        {"endpoint": "student_profile", "icon": "person", "label": "Profile"},
+        {"endpoint": "profile", "icon": "person", "label": "Profile"},
     ],
     "organizer": [
-        {"endpoint": "dashboard", "icon": "grid-1x2", "label": "Dashboard"},
         {"endpoint": "organizer_events", "icon": "calendar-check", "label": "My events"},
         {"endpoint": "organizer_scan", "icon": "qr-code-scan", "label": "Scan tickets"},
-        {"endpoint": "student_profile", "icon": "person", "label": "Profile"},
+        {"endpoint": "profile", "icon": "person", "label": "Profile"},
     ],
     "admin": [
-        {"endpoint": "dashboard", "icon": "grid-1x2", "label": "Dashboard"},
-        {"endpoint": "admin_events", "icon": "collection", "label": "Events"},
+        {"endpoint": "admin_dashboard", "icon": "grid-1x2", "label": "Dashboard"},
+        {"endpoint": "admin_events", "icon": "collection", "label": "Manage events"},
         {"endpoint": "admin_users", "icon": "people", "label": "Users"},
-        {"endpoint": "admin_attendance", "icon": "clipboard-check", "label": "Attendance"},
-        {"endpoint": "admin_reports", "icon": "bar-chart-line", "label": "Reports"},
+        {"endpoint": "admin_reports", "icon": "bar-chart-line", "label": "Attendance & reports"},
+        {"endpoint": "profile", "icon": "person", "label": "Profile"},
     ],
 }
 
@@ -335,12 +367,6 @@ def month_short(d):
     return f"{d:%b}"
 
 
-def coming_soon(title, layout="layouts/app.html"):
-    """Temporary placeholder for pages that are built in later steps."""
-    return render_template("partials/coming_soon.html",
-                           page_title=title, layout=layout)
-
-
 # =================================================================
 # 3. ROUTES — public pages
 # =================================================================
@@ -445,8 +471,11 @@ def register():
 
 @app.route("/dashboard")
 def dashboard():
-    if current_role() != "student":
-        return coming_soon("Dashboard")   # organizer/admin dashboards: later step
+    # Each role has its own home page
+    if current_role() == "admin":
+        return redirect(url_for("admin_dashboard"))
+    if current_role() == "organizer":
+        return redirect(url_for("organizer_events"))
 
     user = USERS["student"]
     tickets = [ticket_with_event(t) for t in TICKETS]
@@ -498,7 +527,7 @@ def student_certificates():
 
 
 @app.route("/profile")
-def student_profile():
+def profile():
     return render_template("student/profile.html", categories=category_list(),
                            tickets_count=len(TICKETS))
 
@@ -569,29 +598,83 @@ def organizer_scan():
                            demo_codes=demo)
 
 
+# ---------- admin pages (preview with ?role=admin) ----------
+
+def attendance_rows():
+    """One row per event that has happened (or is happening): registered, attended, %."""
+    rows = []
+    for e in sorted(EVENTS, key=lambda e: e["date"]):
+        if e["status"] in ("completed", "ongoing"):
+            rows.append({"event": e, "registered": e["registered"], "attended": e["checked_in"],
+                         "percent": round(e["checked_in"] * 100 / e["registered"])})
+    return rows
+
+
+@app.route("/admin")
+def admin_dashboard():
+    rows = attendance_rows()
+    avg = round(sum(r["attended"] for r in rows) * 100 / sum(r["registered"] for r in rows))
+    waitlist = [{**w, "event": find_event(w["event_id"])} for w in WAITLIST]
+    stats = {
+        "registrations": sum(e["registered"] for e in EVENTS),
+        "this_month": REGISTRATION_TREND["values"][-1],
+        "events": len(EVENTS),
+        "open": sum(ADMIN_STATUS[e["status"]] == "open" for e in EVENTS),
+        "waitlist": len(WAITLIST),
+        "certificates": sum(e["checked_in"] for e in EVENTS if e["status"] == "completed"),
+    }
+    # The 5 nearest open/full events, then the 2 most recently finished ones
+    active = sorted((e for e in EVENTS if e["status"] != "completed"), key=lambda e: e["date"])
+    done = sorted((e for e in EVENTS if e["status"] == "completed"), key=lambda e: e["date"], reverse=True)
+    return render_template("admin/dashboard.html", stats=stats, events=active[:5] + done[:2],
+                           avg_attendance=avg, trend=REGISTRATION_TREND, waitlist=waitlist,
+                           admin_status=ADMIN_STATUS)
+
+
 @app.route("/admin/events")
 def admin_events():
-    return coming_soon("Manage events")
+    return render_template("admin/events.html",
+                           events=sorted(EVENTS, key=lambda e: e["date"], reverse=True),
+                           categories=list(CATEGORY_ICONS), admin_status=ADMIN_STATUS,
+                           saved=request.args.get("saved"))
 
 
-@app.route("/admin/events/new")
-def admin_event_form():
-    return coming_soon("Event form")
+def event_form_values(e):
+    """Turn an event into the values the edit form shows (datetime-local format)."""
+    start = datetime.combine(e["date"], datetime.strptime(e["time"], "%I:%M %p").time())
+    deadline = datetime.combine(e["date"] - timedelta(days=1), datetime.strptime("23:59", "%H:%M").time())
+    return {**e, "start": f"{start:%Y-%m-%dT%H:%M}",
+            "end": f"{start + timedelta(hours=2):%Y-%m-%dT%H:%M}",
+            "deadline": f"{deadline:%Y-%m-%dT%H:%M}"}
+
+
+@app.route("/admin/events/new", methods=["GET", "POST"])
+@app.route("/admin/events/<int:event_id>/edit", methods=["GET", "POST"])
+def admin_event_form(event_id=None):
+    # FRONTEND PHASE: nothing is saved. A valid form goes back to the list.
+    if request.method == "POST":
+        return redirect(url_for("admin_events", saved=1))
+    event = event_form_values(find_event(event_id)) if event_id else None
+    return render_template("admin/event_form.html", event=event,
+                           categories=list(CATEGORY_ICONS), departments=["All"] + DEPARTMENTS,
+                           organizers=ORGANIZERS)
 
 
 @app.route("/admin/users")
 def admin_users():
-    return coming_soon("Users")
-
-
-@app.route("/admin/attendance")
-def admin_attendance():
-    return coming_soon("Attendance")
+    counts = {r: sum(u["role"] == r for u in ALL_USERS) for r in ROLES}
+    return render_template("admin/users.html", users=ALL_USERS, counts=counts)
 
 
 @app.route("/admin/reports")
 def admin_reports():
-    return coming_soon("Reports")
+    rows = attendance_rows()
+    chart = {"labels": [r["event"]["title"] for r in rows],
+             "values": [r["percent"] for r in rows]}
+    totals = {"registered": sum(r["registered"] for r in rows),
+              "attended": sum(r["attended"] for r in rows)}
+    totals["percent"] = round(totals["attended"] * 100 / totals["registered"])
+    return render_template("admin/reports.html", rows=rows, chart=chart, totals=totals)
 
 
 @app.route("/style-guide")
@@ -611,8 +694,14 @@ def style_guide():
         ("--divider", "#EAF5FC", "List row dividers"),
         ("--peek", "#B9DFF7", "Shape behind stacked cards"),
         ("--track", "#D6EEFC", "Empty part of rings"),
+        ("--sky-dark", "#0E6FAB", "Sky behind small white text"),
+        ("--mist-hover", "#EAF5FD", "Hover on soft cards"),
+        ("--orange-soft", "#FFEBD6", "Ongoing / warning background"),
         ("--success", "#1E8A4F", "Checked in (with icon/label)"),
-        ("--danger", "#C62828", "Errors, wrong ticket (with icon/label)"),
+        ("--success-soft", "#DDF4E6", "Checked-in background"),
+        ("--danger", "#C62828", "Delete, wrong ticket (with icon/label)"),
+        ("--danger-soft", "#FDECEC", "Missed / delete background"),
+        ("--danger-text", "#B71C1C", "Error messages"),
     ]
     icons = sorted(set(CATEGORY_ICONS.values()))
     return render_template("style_guide.html", colors=colors, icons=icons,

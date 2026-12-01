@@ -15,11 +15,7 @@
     <p class="lead-muted">Register, get a QR ticket, check in, download your certificate.</p>
 
     <form class="hero__search" action="{{ url_for('events') }}" method="get" role="search">
-      <label class="search-pill search-pill--soft">
-        <i class="bi bi-search" aria-hidden="true"></i>
-        <span class="visually-hidden">Search events</span>
-        <input type="search" name="q" placeholder="Search events">
-      </label>
+      {{ m.search_pill('hero-q', 'Search events', 'Search events', name='q') }}
       {{ m.button('Search', type='submit') }}
     </form>
 

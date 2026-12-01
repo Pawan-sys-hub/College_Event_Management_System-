@@ -5,12 +5,7 @@
 {% block title %}My tickets{% endblock %}
 
 {% block content %}
-<div class="section-head flex-wrap">
-  <div>
-    <h1 class="page-title">My tickets</h1>
-    <p class="label mb-0">{{ tickets|length }} tickets</p>
-  </div>
-</div>
+{{ m.page_head('My tickets', tickets|length ~ ' tickets') }}
 
 <!-- Filter pills (handled in the browser, see the script below) -->
 <div class="chip-row" role="group" aria-label="Filter tickets">

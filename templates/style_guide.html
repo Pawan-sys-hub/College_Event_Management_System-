@@ -51,7 +51,7 @@
     </button>
     <span class="avatar">SS</span>
   </div>
-  <div class="mt-3" style="max-width: 360px">{{ m.button('Block button', '#', block=True) }}</div>
+  <div class="mt-3 sg-narrow">{{ m.button('Block button', '#', block=True) }}</div>
 </section>
 
 <!-- ============ 4. Pills & badges ============ -->
@@ -142,11 +142,9 @@
 <section class="sg-section mb-0" aria-labelledby="sg-inputs">
   <h2 id="sg-inputs" class="sg-title">Inputs</h2>
   <div class="sg-row">
-    <label class="search-pill search-pill--soft" style="width: 340px">
-      <i class="bi bi-search" aria-hidden="true"></i>
-      <span class="visually-hidden">Search (sample)</span>
-      <input type="search" placeholder="Search pill">
-    </label>
+    <div class="sg-narrow">{{ m.search_pill('sg-search', 'Search pill', 'Search (sample)') }}</div>
+    <div class="sg-narrow mt-3">{{ m.field('sg-input', 'Text field', 'text', 'Rounded input', icon='person') }}</div>
+    <div class="sg-narrow">{{ m.select_field('sg-select', 'Select field', ['One', 'Two'], icon='list') }}</div>
   </div>
 </section>
 {% endblock %}

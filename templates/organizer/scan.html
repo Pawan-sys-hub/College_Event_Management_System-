@@ -50,10 +50,7 @@
     <div class="scanner__idle" id="scanner-idle">
       <span class="tile tile--lg" aria-hidden="true"><i class="bi bi-qr-code-scan"></i></span>
       <p class="label-card mb-0">Point the camera at a ticket QR</p>
-      <button class="btn-cems btn-cems--sm" type="button" id="cam-start">
-        <span>Start camera</span>
-        <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-camera"></i></span>
-      </button>
+      {{ m.button('Start camera', icon='camera', size='sm', attrs='id="cam-start"') }}
     </div>
     <button class="scanner__stop d-none" type="button" id="cam-stop" aria-label="Stop camera">
       <i class="bi bi-x-lg" aria-hidden="true"></i>
@@ -78,10 +75,7 @@
         <input class="input-cems" id="manual-code" type="text" placeholder="CEMS-2026-7001"
                autocapitalize="characters" spellcheck="false">
       </div>
-      <button class="btn-cems btn-cems--sm" type="submit">
-        <span>Check</span>
-        <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
-      </button>
+      {{ m.button('Check', type='submit', size='sm') }}
     </div>
   </form>
 

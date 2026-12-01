@@ -53,10 +53,7 @@
     </p>
 
     <div class="w-100 no-print">
-      <button class="btn-cems btn-cems--block" type="button" onclick="window.print()">
-        <span>Save as PDF</span>
-        <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-file-earmark-arrow-down"></i></span>
-      </button>
+      {{ m.button('Save as PDF', icon='file-earmark-arrow-down', block=True, attrs='data-print') }}
     </div>
   </section>
 

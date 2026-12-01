@@ -19,29 +19,8 @@
                  'required autocomplete="email"', icon='envelope') }}
 
       <div class="field-grid">
-        <div class="field">
-          <label class="field__label" for="department">Department</label>
-          <div class="input-wrap">
-            <i class="bi bi-mortarboard" aria-hidden="true"></i>
-            <select class="input-cems" id="department" name="department" required aria-describedby="department-error">
-              <option value="">Choose…</option>
-              {% for d in departments %}<option>{{ d }}</option>{% endfor %}
-            </select>
-          </div>
-          <p class="field__error" id="department-error" aria-live="polite"></p>
-        </div>
-
-        <div class="field">
-          <label class="field__label" for="semester">Semester</label>
-          <div class="input-wrap">
-            <i class="bi bi-layers" aria-hidden="true"></i>
-            <select class="input-cems" id="semester" name="semester" required aria-describedby="semester-error">
-              <option value="">Choose…</option>
-              {% for s in semesters %}<option>{{ s }}</option>{% endfor %}
-            </select>
-          </div>
-          <p class="field__error" id="semester-error" aria-live="polite"></p>
-        </div>
+        {{ m.select_field('department', 'Department', departments, icon='mortarboard') }}
+        {{ m.select_field('semester', 'Semester', semesters, icon='layers') }}
       </div>
 
       {{ m.field('roll_no', 'Roll no.', 'text', 'e.g. 23', 'required pattern="[0-9]{1,6}" inputmode="numeric"', icon='hash') }}

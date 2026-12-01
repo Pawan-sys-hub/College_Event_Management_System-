@@ -38,11 +38,7 @@
       {% for k in ['category', 'department', 'when'] if current[k] %}
         <input type="hidden" name="{{ k }}" value="{{ current[k] }}">
       {% endfor %}
-      <label class="search-pill search-pill--soft">
-        <i class="bi bi-search" aria-hidden="true"></i>
-        <span class="visually-hidden">Search events</span>
-        <input type="search" name="q" value="{{ current.q }}" placeholder="Search by title or venue">
-      </label>
+      {{ m.search_pill('events-q', 'Search by title or venue', 'Search events', name='q', value=current.q) }}
     </form>
   </div>
 

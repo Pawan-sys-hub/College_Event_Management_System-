@@ -1,0 +1,98 @@
+{# Admin: create or edit an event. Same template for both.
+   Data from admin_event_form() in app.py: event (None when creating),
+   categories, departments, organizers.
+   Checked in the browser by main.js (data-validate): end after start,
+   deadline before start, capacity > 0, banner is an image under 2 MB. #}
+{% extends "layouts/app.html" %}
+{% import "partials/macros.html" as m %}
+
+{% set editing = event is not none %}
+{% block title %}{{ 'Edit event' if editing else 'New event' }}{% endblock %}
+
+{% block content %}
+<a class="link-back" href="{{ url_for('admin_events') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Manage events</a>
+{{ m.page_head('Edit event' if editing else 'New event',
+               event.title if editing else 'Fill in the details. Students see this on the event page.') }}
+
+<form class="event-form" method="post" enctype="multipart/form-data" novalidate data-validate
+      action="{{ url_for('admin_event_form', event_id=event.id) if editing else url_for('admin_event_form') }}">
+
+  <!-- 1. Basics -->
+  <fieldset class="form-section">
+    <legend class="sub-title">Basics</legend>
+    {{ m.field('title', 'Event title', 'text', 'e.g. Tech Fest 2026', 'required minlength="4" maxlength="80"',
+               icon='type', value=event.title if editing else '') }}
+    <div class="field-grid field-grid--3">
+      {{ m.select_field('category', 'Category', categories, event.category if editing, icon='tag') }}
+      {{ m.select_field('department', 'Department', departments, event.department if editing else 'All',
+                        icon='mortarboard', placeholder='Choose…') }}
+      {{ m.select_field('organizer', 'Organizer', organizers, event.organizer if editing, icon='person-badge') }}
+    </div>
+    <div class="field">
+      <label class="field__label" for="description">Description</label>
+      <textarea class="input-cems input-cems--area" id="description" name="description" rows="4"
+                required minlength="20" maxlength="600" aria-describedby="description-error description-hint"
+                placeholder="What happens at the event, who it is for, what to bring.">{{ event.description if editing }}</textarea>
+      <p class="field__hint" id="description-hint">20–600 characters.</p>
+      <p class="field__error" id="description-error" aria-live="polite"></p>
+    </div>
+  </fieldset>
+
+  <!-- 2. When & where -->
+  <fieldset class="form-section">
+    <legend class="sub-title">When &amp; where</legend>
+    <div class="field-grid">
+      {{ m.field('start', 'Starts', 'datetime-local', '', 'required', icon='calendar-event',
+                 value=event.start if editing else '') }}
+      {{ m.field('end', 'Ends', 'datetime-local', '', 'required data-after="start"', icon='calendar-check',
+                 value=event.end if editing else '') }}
+    </div>
+    <div class="field-grid">
+      {{ m.field('deadline', 'Registration closes', 'datetime-local', '', 'required data-before="start"',
+                 icon='alarm', value=event.deadline if editing else '', hint='Must be before the event starts.') }}
+      {{ m.field('capacity', 'Capacity (seats)', 'number', 'e.g. 100', 'required min="1" max="5000" step="1" inputmode="numeric"',
+                 icon='people', value=event.capacity if editing else '') }}
+    </div>
+    {{ m.field('venue', 'Venue', 'text', 'e.g. Main Auditorium', 'required minlength="3"', icon='geo-alt',
+               value=event.venue if editing else '') }}
+  </fieldset>
+
+  <!-- 3. Banner -->
+  <fieldset class="form-section">
+    <legend class="sub-title">Banner</legend>
+    <div class="field">
+      <!-- The real file input is hidden; the big box below is its label (click or press Enter/Space) -->
+      <input class="file-input" type="file" id="banner" name="banner"
+             accept="image/png, image/jpeg" data-max-mb="2" aria-describedby="banner-error">
+      <label class="upload" for="banner">
+        <img class="upload__preview d-none" id="banner-preview" alt="Banner preview">
+        <span class="upload__empty" id="banner-empty">
+          <span class="tile" aria-hidden="true"><i class="bi bi-image"></i></span>
+          <span class="fw-semibold">Upload a banner image</span>
+          <span class="label">JPG or PNG, up to 2 MB, wide (16:9) looks best</span>
+        </span>
+      </label>
+      <p class="field__error" id="banner-error" aria-live="polite"></p>
+    </div>
+  </fieldset>
+
+  <div class="form-actions">
+    <a class="btn-ghost" href="{{ url_for('admin_events') }}">Cancel</a>
+    {{ m.button('Save changes' if editing else 'Create event', type='submit', icon='check2') }}
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show a preview of the chosen banner image
+  document.getElementById("banner").addEventListener("change", function () {
+    var file = this.files[0];
+    var preview = document.getElementById("banner-preview");
+    var ok = file && file.type.indexOf("image/") === 0;
+    preview.classList.toggle("d-none", !ok);
+    document.getElementById("banner-empty").classList.toggle("d-none", ok);
+    if (ok) preview.src = URL.createObjectURL(file);
+  });
+</script>
+{% endblock %}

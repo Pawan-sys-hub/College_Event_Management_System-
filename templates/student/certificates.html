@@ -5,12 +5,7 @@
 {% block title %}Certificates{% endblock %}
 
 {% block content %}
-<div class="section-head">
-  <div>
-    <h1 class="page-title">Certificates</h1>
-    <p class="label mb-0">You get one for every event you check in to.</p>
-  </div>
-</div>
+{{ m.page_head('Certificates', 'You get one for every event you check in to.') }}
 
 {% if certificates %}
   <div class="cert-grid">
@@ -28,11 +23,8 @@
         </div>
         <span class="code label">{{ c.code }}</span>
         {# Real PDF comes in the backend phase #}
-        <button class="btn-cems btn-cems--sm btn-cems--block" type="button"
-                data-toast="The PDF certificate will be available once the backend is built.">
-          <span>Download</span>
-          <span class="btn-cems__arrow" aria-hidden="true"><i class="bi bi-download"></i></span>
-        </button>
+        {{ m.button('Download', icon='download', size='sm', block=True,
+                    attrs='data-toast="The PDF certificate will be available once the backend is built." aria-label="Download certificate for ' ~ c.event.title|e ~ '"') }}
       </article>
     {% endfor %}
   </div>
